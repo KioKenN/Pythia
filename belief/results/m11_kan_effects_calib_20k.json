@@ -1,0 +1,2233 @@
+{
+ "meta": {
+  "schema": "m11-kan-effects-v1",
+  "split": "calib",
+  "seed": 0,
+  "pd_only": false,
+  "rounds": 20000,
+  "shards": 122,
+  "workers": 12,
+  "seconds": 175.92477345466614,
+  "generated_at": "2026-11-15T12:41:38"
+ },
+ "summary": {
+  "n_rounds": 20000,
+  "n_errors": 0,
+  "n_kans": 1734,
+  "n_kans_by_kind": {
+   "kakan": 664,
+   "ankan": 954,
+   "daiminkan": 116
+  },
+  "rinshan": {
+   "daiminkan": {
+    "n": 116,
+    "p": 0.017241379310344827,
+    "ci": [
+     0.004740913854513688,
+     0.06069212442267886
+    ],
+    "wins": 2,
+    "mean_win": 8200.0,
+    "ev": 141.3793103448276,
+    "n_clean": 86
+   },
+   "ankan": {
+    "n": 954,
+    "p": 0.013626834381551363,
+    "ci": [
+     0.007980591951024407,
+     0.023174454979491037
+    ],
+    "wins": 13,
+    "mean_win": 11169.23076923077,
+    "ev": 152.2012578616352,
+    "n_clean": 622
+   },
+   "kakan": {
+    "n": 664,
+    "p": 0.018072289156626505,
+    "ci": [
+     0.010367691072191789,
+     0.03132123636209801
+    ],
+    "wins": 12,
+    "mean_win": 8016.666666666667,
+    "ev": 144.87951807228916,
+    "n_clean": 552
+   },
+   "pooled": {
+    "n": 1734,
+    "p": 0.015570934256055362,
+    "ci": [
+     0.010723073783386146,
+     0.022560512016378334
+    ],
+    "wins": 27,
+    "mean_win": 9548.148148148148,
+    "ev": 148.67358708189158,
+    "n_clean": 1260
+   }
+  },
+  "chankan": {
+   "daiminkan": {
+    "n": 116,
+    "p": 0.0,
+    "ci": [
+     0.0,
+     0.03205564678709229
+    ],
+    "rons": 0,
+    "mean_loss": null,
+    "ev": 0.0
+   },
+   "ankan": {
+    "n": 954,
+    "p": 0.0,
+    "ci": [
+     0.0,
+     0.004010684021241091
+    ],
+    "rons": 0,
+    "mean_loss": null,
+    "ev": 0.0
+   },
+   "kakan": {
+    "n": 664,
+    "p": 0.004518072289156626,
+    "ci": [
+     0.001537688986391129,
+     0.013198739531988078
+    ],
+    "rons": 3,
+    "mean_loss": 6900.0,
+    "ev": 31.174698795180724
+   },
+   "pooled": {
+    "n": 1734,
+    "p": 0.0017301038062283738,
+    "ci": [
+     0.0005885513605054975,
+     0.005074565462109405
+    ],
+    "rons": 3,
+    "mean_loss": 6900.0,
+    "ev": 11.937716262975778
+   }
+  },
+  "dora": {
+   "daiminkan": {
+    "n": 116,
+    "own_gain_mean": 0.45689655172413796,
+    "own_expected_mean": 0.41017241379310343,
+    "own_ge1_rate": 0.2413793103448276,
+    "own_scale": 1.1139134089953764,
+    "opp_visible_mean": 0.09482758620689655,
+    "opp_visible_expected_mean": 0.09920689655172413,
+    "opp_scale": 0.9558567952728537,
+    "note": "own_scale/opp_scale calibrate the analytic hidden-wall expectation; the opponent term is visible-meld only, so its scale is a lower-bound check"
+   },
+   "ankan": {
+    "n": 954,
+    "own_gain_mean": 0.3668763102725367,
+    "own_expected_mean": 0.41405345911949687,
+    "own_ge1_rate": 0.24423480083857443,
+    "own_scale": 0.8860602470335969,
+    "opp_visible_mean": 0.10796645702306079,
+    "opp_visible_expected_mean": 0.08507756813417192,
+    "opp_scale": 1.2690355329949237,
+    "note": "own_scale/opp_scale calibrate the analytic hidden-wall expectation; the opponent term is visible-meld only, so its scale is a lower-bound check"
+   },
+   "kakan": {
+    "n": 664,
+    "own_gain_mean": 0.4066265060240964,
+    "own_expected_mean": 0.41336746987951806,
+    "own_ge1_rate": 0.2605421686746988,
+    "own_scale": 0.9836925632842216,
+    "opp_visible_mean": 0.08132530120481928,
+    "opp_visible_expected_mean": 0.08923795180722892,
+    "opp_scale": 0.9113308806156546,
+    "note": "own_scale/opp_scale calibrate the analytic hidden-wall expectation; the opponent term is visible-meld only, so its scale is a lower-bound check"
+   },
+   "pooled": {
+    "n": 1734,
+    "own_gain_mean": 0.3881199538638985,
+    "own_expected_mean": 0.4135311418685121,
+    "own_ge1_rate": 0.2502883506343714,
+    "own_scale": 0.9385507270630337,
+    "opp_visible_mean": 0.09688581314878893,
+    "opp_visible_expected_mean": 0.08761591695501729,
+    "opp_scale": 1.1058015086292012,
+    "note": "own_scale/opp_scale calibrate the analytic hidden-wall expectation; the opponent term is visible-meld only, so its scale is a lower-bound check"
+   }
+  },
+  "cells": [
+   {
+    "key": "kakan|5-8|none|open",
+    "n": 126,
+    "n_rinshan_win": 1,
+    "n_chankan": 0,
+    "n_win": 54
+   },
+   {
+    "key": "kakan|9-12|open|open",
+    "n": 115,
+    "n_rinshan_win": 4,
+    "n_chankan": 2,
+    "n_win": 36
+   },
+   {
+    "key": "ankan|1-4|none|closed",
+    "n": 112,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 37
+   },
+   {
+    "key": "kakan|5-8|open|open",
+    "n": 111,
+    "n_rinshan_win": 1,
+    "n_chankan": 0,
+    "n_win": 42
+   },
+   {
+    "key": "ankan|5-8|open|closed",
+    "n": 90,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 22
+   },
+   {
+    "key": "ankan|5-8|none|closed",
+    "n": 87,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 31
+   },
+   {
+    "key": "kakan|13-16|open|open",
+    "n": 75,
+    "n_rinshan_win": 1,
+    "n_chankan": 0,
+    "n_win": 16
+   },
+   {
+    "key": "kakan|9-12|none|open",
+    "n": 62,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 24
+   },
+   {
+    "key": "ankan|9-12|open|closed",
+    "n": 59,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 12
+   },
+   {
+    "key": "kakan|1-4|none|open",
+    "n": 47,
+    "n_rinshan_win": 1,
+    "n_chankan": 0,
+    "n_win": 15
+   },
+   {
+    "key": "ankan|13-16|1riichi|closed",
+    "n": 42,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 3
+   },
+   {
+    "key": "ankan|1-4|open|closed",
+    "n": 39,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 10
+   },
+   {
+    "key": "ankan|9-12|none|closed",
+    "n": 38,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 7
+   },
+   {
+    "key": "ankan|9-12|open|riichi",
+    "n": 32,
+    "n_rinshan_win": 1,
+    "n_chankan": 0,
+    "n_win": 14
+   },
+   {
+    "key": "ankan|9-12|1riichi|closed",
+    "n": 31,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 8
+   },
+   {
+    "key": "ankan|9-12|open|open",
+    "n": 31,
+    "n_rinshan_win": 3,
+    "n_chankan": 0,
+    "n_win": 13
+   },
+   {
+    "key": "kakan|13-16|none|open",
+    "n": 30,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 8
+   },
+   {
+    "key": "ankan|13-16|open|closed",
+    "n": 29,
+    "n_rinshan_win": 1,
+    "n_chankan": 0,
+    "n_win": 3
+   },
+   {
+    "key": "ankan|13-16|open|riichi",
+    "n": 27,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 3
+   },
+   {
+    "key": "ankan|9-12|none|riichi",
+    "n": 27,
+    "n_rinshan_win": 1,
+    "n_chankan": 0,
+    "n_win": 13
+   },
+   {
+    "key": "ankan|13-16|1riichi|open",
+    "n": 25,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 4
+   },
+   {
+    "key": "ankan|13-16|1riichi|riichi",
+    "n": 24,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 8
+   },
+   {
+    "key": "kakan|13-16|1riichi|open",
+    "n": 23,
+    "n_rinshan_win": 2,
+    "n_chankan": 1,
+    "n_win": 5
+   },
+   {
+    "key": "kakan|1-4|open|open",
+    "n": 22,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 10
+   },
+   {
+    "key": "ankan|5-8|none|riichi",
+    "n": 21,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 12
+   },
+   {
+    "key": "ankan|5-8|open|open",
+    "n": 21,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 10
+   },
+   {
+    "key": "kakan|9-12|1riichi|open",
+    "n": 21,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 7
+   },
+   {
+    "key": "ankan|5-8|1riichi|closed",
+    "n": 20,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 6
+   },
+   {
+    "key": "ankan|9-12|1riichi|riichi",
+    "n": 19,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 8
+   },
+   {
+    "key": "daiminkan|5-8|open|open",
+    "n": 19,
+    "n_rinshan_win": 1,
+    "n_chankan": 0,
+    "n_win": 9
+   },
+   {
+    "key": "ankan|13-16|open|open",
+    "n": 18,
+    "n_rinshan_win": 2,
+    "n_chankan": 0,
+    "n_win": 7
+   },
+   {
+    "key": "ankan|5-8|open|riichi",
+    "n": 18,
+    "n_rinshan_win": 1,
+    "n_chankan": 0,
+    "n_win": 10
+   },
+   {
+    "key": "ankan|5-8|none|open",
+    "n": 16,
+    "n_rinshan_win": 2,
+    "n_chankan": 0,
+    "n_win": 10
+   },
+   {
+    "key": "kakan|17+|open|open",
+    "n": 16,
+    "n_rinshan_win": 1,
+    "n_chankan": 0,
+    "n_win": 1
+   },
+   {
+    "key": "daiminkan|13-16|open|open",
+    "n": 14,
+    "n_rinshan_win": 1,
+    "n_chankan": 0,
+    "n_win": 2
+   },
+   {
+    "key": "daiminkan|9-12|open|open",
+    "n": 14,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 3
+   },
+   {
+    "key": "ankan|9-12|none|open",
+    "n": 13,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 5
+   },
+   {
+    "key": "ankan|13-16|none|riichi",
+    "n": 12,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 5
+   },
+   {
+    "key": "daiminkan|5-8|none|open",
+    "n": 11,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 6
+   },
+   {
+    "key": "ankan|17+|open|open",
+    "n": 10,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "daiminkan|9-12|1riichi|open",
+    "n": 10,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 2
+   },
+   {
+    "key": "ankan|17+|open|riichi",
+    "n": 9,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "daiminkan|1-4|none|closed",
+    "n": 9,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 2
+   },
+   {
+    "key": "kakan|17+|1riichi|open",
+    "n": 9,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "ankan|1-4|none|open",
+    "n": 8,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 2
+   },
+   {
+    "key": "ankan|17+|1riichi|closed",
+    "n": 8,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "ankan|9-12|1riichi|open",
+    "n": 8,
+    "n_rinshan_win": 1,
+    "n_chankan": 0,
+    "n_win": 5
+   },
+   {
+    "key": "daiminkan|1-4|none|open",
+    "n": 8,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 1
+   },
+   {
+    "key": "ankan|17+|open|closed",
+    "n": 7,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "ankan|5-8|1riichi|open",
+    "n": 7,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "ankan|13-16|none|open",
+    "n": 6,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 2
+   },
+   {
+    "key": "ankan|17+|1riichi|open",
+    "n": 6,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "daiminkan|9-12|none|open",
+    "n": 6,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 2
+   },
+   {
+    "key": "ankan|13-16|none|closed",
+    "n": 5,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "ankan|5-8|1riichi|riichi",
+    "n": 5,
+    "n_rinshan_win": 1,
+    "n_chankan": 0,
+    "n_win": 2
+   },
+   {
+    "key": "kakan|17+|none|open",
+    "n": 5,
+    "n_rinshan_win": 1,
+    "n_chankan": 0,
+    "n_win": 1
+   },
+   {
+    "key": "daiminkan|1-4|open|closed",
+    "n": 4,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "daiminkan|5-8|open|closed",
+    "n": 4,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "ankan|13-16|2+riichi|closed",
+    "n": 3,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 1
+   },
+   {
+    "key": "ankan|13-16|2+riichi|open",
+    "n": 3,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "ankan|9-12|2+riichi|closed",
+    "n": 3,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 1
+   },
+   {
+    "key": "ankan|9-12|2+riichi|riichi",
+    "n": 3,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 1
+   },
+   {
+    "key": "daiminkan|13-16|none|open",
+    "n": 3,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "ankan|1-4|1riichi|closed",
+    "n": 2,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "ankan|1-4|none|riichi",
+    "n": 2,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 2
+   },
+   {
+    "key": "ankan|17+|2+riichi|open",
+    "n": 2,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "daiminkan|13-16|1riichi|open",
+    "n": 2,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "daiminkan|13-16|open|closed",
+    "n": 2,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "daiminkan|17+|open|closed",
+    "n": 2,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "daiminkan|17+|open|open",
+    "n": 2,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "daiminkan|5-8|none|closed",
+    "n": 2,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 1
+   },
+   {
+    "key": "kakan|17+|2+riichi|open",
+    "n": 2,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "ankan|1-4|1riichi|riichi",
+    "n": 1,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "ankan|1-4|open|open",
+    "n": 1,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "ankan|1-4|open|riichi",
+    "n": 1,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 1
+   },
+   {
+    "key": "ankan|17+|1riichi|riichi",
+    "n": 1,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "ankan|5-8|2+riichi|closed",
+    "n": 1,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "ankan|5-8|2+riichi|open",
+    "n": 1,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "daiminkan|13-16|1riichi|closed",
+    "n": 1,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "daiminkan|17+|1riichi|closed",
+    "n": 1,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "daiminkan|17+|none|open",
+    "n": 1,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   },
+   {
+    "key": "daiminkan|9-12|open|closed",
+    "n": 1,
+    "n_rinshan_win": 0,
+    "n_chankan": 0,
+    "n_win": 0
+   }
+  ],
+  "note": "rinshan/chankan are observational frequencies over the scan; ankan/daiminkan chankan is kokushi-only by rule.  own_scale/opp_scale calibrate the analytic dora gain; a missing factor means the scan had no kan of that kind.",
+  "n_min": 50
+ },
+ "aggregate": {
+  "n_rounds": 20000,
+  "n_errors": 0,
+  "n_kans": 1734,
+  "kan": {
+   "kakan|5-8|open|open": [
+    111,
+    1,
+    8300,
+    0,
+    0,
+    42,
+    292100,
+    91
+   ],
+   "kakan|9-12|open|open": [
+    115,
+    4,
+    23400,
+    2,
+    8700,
+    36,
+    264400,
+    106
+   ],
+   "ankan|9-12|open|closed": [
+    59,
+    0,
+    0,
+    0,
+    0,
+    12,
+    127200,
+    27
+   ],
+   "ankan|5-8|none|open": [
+    16,
+    2,
+    14700,
+    0,
+    0,
+    10,
+    72600,
+    13
+   ],
+   "kakan|9-12|none|open": [
+    62,
+    0,
+    0,
+    0,
+    0,
+    24,
+    254400,
+    47
+   ],
+   "kakan|13-16|none|open": [
+    30,
+    0,
+    0,
+    0,
+    0,
+    8,
+    68000,
+    27
+   ],
+   "kakan|13-16|open|open": [
+    75,
+    1,
+    7700,
+    0,
+    0,
+    16,
+    128200,
+    71
+   ],
+   "kakan|5-8|none|open": [
+    126,
+    1,
+    12000,
+    0,
+    0,
+    54,
+    354500,
+    96
+   ],
+   "ankan|9-12|none|closed": [
+    38,
+    0,
+    0,
+    0,
+    0,
+    7,
+    63100,
+    17
+   ],
+   "ankan|1-4|none|closed": [
+    112,
+    0,
+    0,
+    0,
+    0,
+    37,
+    375000,
+    36
+   ],
+   "ankan|9-12|1riichi|riichi": [
+    19,
+    0,
+    0,
+    0,
+    0,
+    8,
+    101400,
+    19
+   ],
+   "ankan|9-12|open|riichi": [
+    32,
+    1,
+    17900,
+    0,
+    0,
+    14,
+    155200,
+    32
+   ],
+   "ankan|5-8|none|closed": [
+    87,
+    0,
+    0,
+    0,
+    0,
+    31,
+    329600,
+    29
+   ],
+   "ankan|9-12|none|open": [
+    13,
+    0,
+    0,
+    0,
+    0,
+    5,
+    41400,
+    12
+   ],
+   "ankan|5-8|open|closed": [
+    90,
+    0,
+    0,
+    0,
+    0,
+    22,
+    208100,
+    38
+   ],
+   "ankan|17+|open|closed": [
+    7,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    7
+   ],
+   "ankan|13-16|1riichi|closed": [
+    42,
+    0,
+    0,
+    0,
+    0,
+    3,
+    93400,
+    33
+   ],
+   "ankan|1-4|1riichi|closed": [
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2
+   ],
+   "ankan|13-16|1riichi|open": [
+    25,
+    0,
+    0,
+    0,
+    0,
+    4,
+    54900,
+    23
+   ],
+   "kakan|9-12|1riichi|open": [
+    21,
+    0,
+    0,
+    0,
+    0,
+    7,
+    44600,
+    21
+   ],
+   "kakan|13-16|1riichi|open": [
+    23,
+    2,
+    20500,
+    1,
+    12000,
+    5,
+    56100,
+    23
+   ],
+   "ankan|13-16|1riichi|riichi": [
+    24,
+    0,
+    0,
+    0,
+    0,
+    8,
+    115600,
+    23
+   ],
+   "ankan|1-4|open|closed": [
+    39,
+    0,
+    0,
+    0,
+    0,
+    10,
+    97800,
+    20
+   ],
+   "ankan|9-12|1riichi|closed": [
+    31,
+    0,
+    0,
+    0,
+    0,
+    8,
+    106700,
+    13
+   ],
+   "daiminkan|9-12|1riichi|open": [
+    10,
+    0,
+    0,
+    0,
+    0,
+    2,
+    26000,
+    9
+   ],
+   "ankan|5-8|open|open": [
+    21,
+    0,
+    0,
+    0,
+    0,
+    10,
+    60700,
+    19
+   ],
+   "kakan|1-4|open|open": [
+    22,
+    0,
+    0,
+    0,
+    0,
+    10,
+    69000,
+    12
+   ],
+   "daiminkan|13-16|1riichi|open": [
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2
+   ],
+   "kakan|1-4|none|open": [
+    47,
+    1,
+    8000,
+    0,
+    0,
+    15,
+    117600,
+    27
+   ],
+   "ankan|13-16|none|open": [
+    6,
+    0,
+    0,
+    0,
+    0,
+    2,
+    18400,
+    6
+   ],
+   "ankan|9-12|1riichi|open": [
+    8,
+    1,
+    9000,
+    0,
+    0,
+    5,
+    41600,
+    8
+   ],
+   "daiminkan|5-8|open|open": [
+    19,
+    1,
+    8600,
+    0,
+    0,
+    9,
+    59400,
+    13
+   ],
+   "ankan|9-12|none|riichi": [
+    27,
+    1,
+    25300,
+    0,
+    0,
+    13,
+    153600,
+    27
+   ],
+   "daiminkan|9-12|open|open": [
+    14,
+    0,
+    0,
+    0,
+    0,
+    3,
+    16500,
+    10
+   ],
+   "ankan|5-8|none|riichi": [
+    21,
+    0,
+    0,
+    0,
+    0,
+    12,
+    118600,
+    21
+   ],
+   "ankan|9-12|open|open": [
+    31,
+    3,
+    22200,
+    0,
+    0,
+    13,
+    84400,
+    26
+   ],
+   "kakan|17+|open|open": [
+    16,
+    1,
+    8300,
+    0,
+    0,
+    1,
+    8300,
+    16
+   ],
+   "daiminkan|13-16|open|closed": [
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2
+   ],
+   "daiminkan|5-8|none|open": [
+    11,
+    0,
+    0,
+    0,
+    0,
+    6,
+    51400,
+    8
+   ],
+   "ankan|5-8|open|riichi": [
+    18,
+    1,
+    13900,
+    0,
+    0,
+    10,
+    95000,
+    18
+   ],
+   "daiminkan|5-8|none|closed": [
+    2,
+    0,
+    0,
+    0,
+    0,
+    1,
+    8000,
+    1
+   ],
+   "ankan|17+|1riichi|closed": [
+    8,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    8
+   ],
+   "daiminkan|1-4|none|closed": [
+    9,
+    0,
+    0,
+    0,
+    0,
+    2,
+    20000,
+    4
+   ],
+   "ankan|13-16|open|open": [
+    18,
+    2,
+    15900,
+    0,
+    0,
+    7,
+    50700,
+    17
+   ],
+   "ankan|5-8|1riichi|closed": [
+    20,
+    0,
+    0,
+    0,
+    0,
+    6,
+    62600,
+    6
+   ],
+   "ankan|13-16|open|riichi": [
+    27,
+    0,
+    0,
+    0,
+    0,
+    3,
+    36000,
+    26
+   ],
+   "daiminkan|13-16|open|open": [
+    14,
+    1,
+    7800,
+    0,
+    0,
+    2,
+    15700,
+    13
+   ],
+   "ankan|1-4|open|riichi": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    13000,
+    1
+   ],
+   "ankan|13-16|2+riichi|open": [
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    3
+   ],
+   "ankan|1-4|none|riichi": [
+    2,
+    0,
+    0,
+    0,
+    0,
+    2,
+    21700,
+    2
+   ],
+   "ankan|13-16|none|riichi": [
+    12,
+    0,
+    0,
+    0,
+    0,
+    5,
+    78400,
+    12
+   ],
+   "ankan|13-16|open|closed": [
+    29,
+    1,
+    12300,
+    0,
+    0,
+    3,
+    33000,
+    21
+   ],
+   "ankan|13-16|2+riichi|closed": [
+    3,
+    0,
+    0,
+    0,
+    0,
+    1,
+    11000,
+    2
+   ],
+   "ankan|1-4|none|open": [
+    8,
+    0,
+    0,
+    0,
+    0,
+    2,
+    16900,
+    4
+   ],
+   "ankan|1-4|open|open": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "daiminkan|1-4|open|closed": [
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    3
+   ],
+   "kakan|17+|1riichi|open": [
+    9,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    9
+   ],
+   "ankan|17+|open|riichi": [
+    9,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    9
+   ],
+   "ankan|17+|1riichi|open": [
+    6,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    6
+   ],
+   "ankan|9-12|2+riichi|closed": [
+    3,
+    0,
+    0,
+    0,
+    0,
+    1,
+    35000,
+    2
+   ],
+   "ankan|13-16|none|closed": [
+    5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    3
+   ],
+   "daiminkan|1-4|none|open": [
+    8,
+    0,
+    0,
+    0,
+    0,
+    1,
+    10900,
+    5
+   ],
+   "ankan|5-8|1riichi|open": [
+    7,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    6
+   ],
+   "ankan|17+|open|open": [
+    10,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    10
+   ],
+   "ankan|5-8|1riichi|riichi": [
+    5,
+    1,
+    14000,
+    0,
+    0,
+    2,
+    28000,
+    5
+   ],
+   "ankan|1-4|1riichi|riichi": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "kakan|17+|2+riichi|open": [
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "ankan|17+|2+riichi|open": [
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2
+   ],
+   "daiminkan|5-8|open|closed": [
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "ankan|9-12|2+riichi|riichi": [
+    3,
+    0,
+    0,
+    0,
+    0,
+    1,
+    7500,
+    3
+   ],
+   "kakan|17+|none|open": [
+    5,
+    1,
+    8000,
+    0,
+    0,
+    1,
+    8000,
+    5
+   ],
+   "daiminkan|9-12|open|closed": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "daiminkan|13-16|none|open": [
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    3
+   ],
+   "daiminkan|17+|open|closed": [
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2
+   ],
+   "daiminkan|17+|none|open": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "daiminkan|17+|1riichi|closed": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "daiminkan|9-12|none|open": [
+    6,
+    0,
+    0,
+    0,
+    0,
+    2,
+    6500,
+    5
+   ],
+   "daiminkan|17+|open|open": [
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2
+   ],
+   "ankan|5-8|2+riichi|closed": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "daiminkan|13-16|1riichi|closed": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "ankan|5-8|2+riichi|open": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "ankan|17+|1riichi|riichi": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ]
+  },
+  "dora": {
+   "kakan|5-8|open|open": [
+    111,
+    50,
+    37,
+    44271,
+    10,
+    14387
+   ],
+   "kakan|9-12|open|open": [
+    115,
+    42,
+    27,
+    47863,
+    15,
+    19294
+   ],
+   "ankan|9-12|open|closed": [
+    59,
+    24,
+    15,
+    23477,
+    18,
+    12694
+   ],
+   "ankan|5-8|none|open": [
+    16,
+    3,
+    3,
+    5800,
+    0,
+    0
+   ],
+   "kakan|9-12|none|open": [
+    62,
+    30,
+    13,
+    26203,
+    0,
+    0
+   ],
+   "kakan|13-16|none|open": [
+    30,
+    12,
+    9,
+    12119,
+    0,
+    0
+   ],
+   "kakan|13-16|open|open": [
+    75,
+    39,
+    19,
+    31140,
+    19,
+    14029
+   ],
+   "kakan|5-8|none|open": [
+    126,
+    48,
+    31,
+    52256,
+    0,
+    0
+   ],
+   "ankan|9-12|none|closed": [
+    38,
+    6,
+    5,
+    15903,
+    0,
+    0
+   ],
+   "ankan|1-4|none|closed": [
+    112,
+    37,
+    30,
+    46742,
+    0,
+    0
+   ],
+   "ankan|9-12|1riichi|riichi": [
+    19,
+    4,
+    4,
+    8482,
+    0,
+    1290
+   ],
+   "ankan|9-12|open|riichi": [
+    32,
+    16,
+    11,
+    13091,
+    6,
+    4168
+   ],
+   "ankan|5-8|none|closed": [
+    87,
+    25,
+    18,
+    37452,
+    0,
+    0
+   ],
+   "ankan|9-12|none|open": [
+    13,
+    10,
+    4,
+    5811,
+    0,
+    0
+   ],
+   "ankan|5-8|open|closed": [
+    90,
+    35,
+    26,
+    36933,
+    19,
+    13748
+   ],
+   "ankan|17+|open|closed": [
+    7,
+    1,
+    1,
+    2505,
+    1,
+    2096
+   ],
+   "ankan|13-16|1riichi|closed": [
+    42,
+    14,
+    11,
+    17075,
+    3,
+    3140
+   ],
+   "ankan|1-4|1riichi|closed": [
+    2,
+    2,
+    1,
+    932,
+    0,
+    0
+   ],
+   "ankan|13-16|1riichi|open": [
+    25,
+    10,
+    5,
+    12882,
+    6,
+    1894
+   ],
+   "kakan|9-12|1riichi|open": [
+    21,
+    2,
+    2,
+    8083,
+    4,
+    2579
+   ],
+   "kakan|13-16|1riichi|open": [
+    23,
+    8,
+    7,
+    9820,
+    4,
+    2282
+   ],
+   "ankan|13-16|1riichi|riichi": [
+    24,
+    13,
+    7,
+    11652,
+    0,
+    2262
+   ],
+   "ankan|1-4|open|closed": [
+    39,
+    16,
+    11,
+    16289,
+    4,
+    4349
+   ],
+   "ankan|9-12|1riichi|closed": [
+    31,
+    14,
+    8,
+    12640,
+    1,
+    2261
+   ],
+   "daiminkan|9-12|1riichi|open": [
+    10,
+    10,
+    4,
+    3929,
+    1,
+    796
+   ],
+   "ankan|5-8|open|open": [
+    21,
+    13,
+    5,
+    9013,
+    3,
+    2316
+   ],
+   "kakan|1-4|open|open": [
+    22,
+    11,
+    7,
+    9619,
+    0,
+    2379
+   ],
+   "daiminkan|13-16|1riichi|open": [
+    2,
+    1,
+    1,
+    742,
+    0,
+    0
+   ],
+   "kakan|1-4|none|open": [
+    47,
+    14,
+    12,
+    19108,
+    0,
+    0
+   ],
+   "ankan|13-16|none|open": [
+    6,
+    0,
+    0,
+    2503,
+    0,
+    0
+   ],
+   "ankan|9-12|1riichi|open": [
+    8,
+    1,
+    1,
+    3369,
+    0,
+    238
+   ],
+   "daiminkan|5-8|open|open": [
+    19,
+    9,
+    6,
+    8272,
+    2,
+    2886
+   ],
+   "ankan|9-12|none|riichi": [
+    27,
+    8,
+    6,
+    10465,
+    0,
+    0
+   ],
+   "daiminkan|9-12|open|open": [
+    14,
+    2,
+    1,
+    6127,
+    0,
+    2899
+   ],
+   "ankan|5-8|none|riichi": [
+    21,
+    10,
+    5,
+    8433,
+    0,
+    0
+   ],
+   "ankan|9-12|open|open": [
+    31,
+    15,
+    6,
+    11663,
+    1,
+    6650
+   ],
+   "kakan|17+|open|open": [
+    16,
+    9,
+    5,
+    7683,
+    0,
+    2958
+   ],
+   "daiminkan|13-16|open|closed": [
+    2,
+    0,
+    0,
+    853,
+    1,
+    59
+   ],
+   "daiminkan|5-8|none|open": [
+    11,
+    1,
+    1,
+    4303,
+    0,
+    0
+   ],
+   "ankan|5-8|open|riichi": [
+    18,
+    10,
+    8,
+    6887,
+    4,
+    2535
+   ],
+   "daiminkan|5-8|none|closed": [
+    2,
+    3,
+    1,
+    1024,
+    0,
+    0
+   ],
+   "ankan|17+|1riichi|closed": [
+    8,
+    2,
+    2,
+    3410,
+    0,
+    1067
+   ],
+   "daiminkan|1-4|none|closed": [
+    9,
+    3,
+    2,
+    3682,
+    0,
+    0
+   ],
+   "ankan|13-16|open|open": [
+    18,
+    5,
+    2,
+    7549,
+    18,
+    3270
+   ],
+   "ankan|5-8|1riichi|closed": [
+    20,
+    6,
+    5,
+    8536,
+    4,
+    840
+   ],
+   "ankan|13-16|open|riichi": [
+    27,
+    15,
+    9,
+    11802,
+    4,
+    4204
+   ],
+   "daiminkan|13-16|open|open": [
+    14,
+    5,
+    2,
+    5524,
+    5,
+    2474
+   ],
+   "ankan|1-4|open|riichi": [
+    1,
+    1,
+    1,
+    277,
+    0,
+    108
+   ],
+   "ankan|13-16|2+riichi|open": [
+    3,
+    1,
+    1,
+    1382,
+    0,
+    0
+   ],
+   "ankan|1-4|none|riichi": [
+    2,
+    3,
+    2,
+    992,
+    0,
+    0
+   ],
+   "ankan|13-16|none|riichi": [
+    12,
+    7,
+    5,
+    3862,
+    0,
+    0
+   ],
+   "ankan|13-16|open|closed": [
+    29,
+    9,
+    5,
+    11026,
+    7,
+    6221
+   ],
+   "ankan|13-16|2+riichi|closed": [
+    3,
+    0,
+    0,
+    779,
+    0,
+    176
+   ],
+   "ankan|1-4|none|open": [
+    8,
+    0,
+    0,
+    3019,
+    0,
+    0
+   ],
+   "ankan|1-4|open|open": [
+    1,
+    0,
+    0,
+    423,
+    0,
+    115
+   ],
+   "daiminkan|1-4|open|closed": [
+    4,
+    1,
+    1,
+    1397,
+    0,
+    599
+   ],
+   "kakan|17+|1riichi|open": [
+    9,
+    3,
+    2,
+    3078,
+    1,
+    1124
+   ],
+   "ankan|17+|open|riichi": [
+    9,
+    2,
+    2,
+    3503,
+    0,
+    1942
+   ],
+   "ankan|17+|1riichi|open": [
+    6,
+    1,
+    1,
+    2379,
+    0,
+    743
+   ],
+   "ankan|9-12|2+riichi|closed": [
+    3,
+    5,
+    3,
+    1275,
+    0,
+    242
+   ],
+   "ankan|13-16|none|closed": [
+    5,
+    0,
+    0,
+    1753,
+    0,
+    0
+   ],
+   "daiminkan|1-4|none|open": [
+    8,
+    3,
+    2,
+    3549,
+    0,
+    0
+   ],
+   "ankan|5-8|1riichi|open": [
+    7,
+    2,
+    1,
+    3262,
+    4,
+    228
+   ],
+   "ankan|17+|open|open": [
+    10,
+    2,
+    1,
+    3876,
+    0,
+    2276
+   ],
+   "ankan|5-8|1riichi|riichi": [
+    5,
+    0,
+    0,
+    2065,
+    0,
+    0
+   ],
+   "ankan|1-4|1riichi|riichi": [
+    1,
+    0,
+    0,
+    323,
+    0,
+    0
+   ],
+   "kakan|17+|2+riichi|open": [
+    2,
+    0,
+    0,
+    900,
+    1,
+    222
+   ],
+   "ankan|17+|2+riichi|open": [
+    2,
+    1,
+    1,
+    1357,
+    0,
+    0
+   ],
+   "daiminkan|5-8|open|closed": [
+    4,
+    0,
+    0,
+    1768,
+    0,
+    462
+   ],
+   "ankan|9-12|2+riichi|riichi": [
+    3,
+    0,
+    0,
+    905,
+    0,
+    91
+   ],
+   "kakan|17+|none|open": [
+    5,
+    2,
+    2,
+    2333,
+    0,
+    0
+   ],
+   "daiminkan|9-12|open|closed": [
+    1,
+    0,
+    0,
+    442,
+    1,
+    423
+   ],
+   "daiminkan|13-16|none|open": [
+    3,
+    4,
+    2,
+    1022,
+    0,
+    0
+   ],
+   "daiminkan|17+|open|closed": [
+    2,
+    0,
+    0,
+    428,
+    0,
+    428
+   ],
+   "daiminkan|17+|none|open": [
+    1,
+    0,
+    0,
+    250,
+    0,
+    0
+   ],
+   "daiminkan|17+|1riichi|closed": [
+    1,
+    0,
+    0,
+    500,
+    0,
+    0
+   ],
+   "daiminkan|9-12|none|open": [
+    6,
+    9,
+    3,
+    2761,
+    0,
+    0
+   ],
+   "daiminkan|17+|open|open": [
+    2,
+    2,
+    2,
+    819,
+    1,
+    482
+   ],
+   "ankan|5-8|2+riichi|closed": [
+    1,
+    0,
+    0,
+    471,
+    0,
+    0
+   ],
+   "daiminkan|13-16|1riichi|closed": [
+    1,
+    0,
+    0,
+    188,
+    0,
+    0
+   ],
+   "ankan|5-8|2+riichi|open": [
+    1,
+    0,
+    0,
+    353,
+    0,
+    0
+   ],
+   "ankan|17+|1riichi|riichi": [
+    1,
+    1,
+    1,
+    429,
+    0,
+    0
+   ]
+  },
+  "n_by_kind": {
+   "kakan": 664,
+   "ankan": 954,
+   "daiminkan": 116
+  }
+ }
+}

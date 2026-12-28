@@ -1,0 +1,86 @@
+"""Tile id <-> SVG asset mapping for the review interface.
+
+The bundled artwork is the 40-file ``en`` set (arabic numerals, latin honours)
+in ``interface/assets/tiles/en/``: 58x83 SVGs on a 29x41.5 viewBox, served
+statically so the app is self-contained.  Its licence and source are in
+``interface/assets/tiles/NOTICE.md``.
+
+Tile ids follow the rest of the project (``analysis.tiles``): ``0-26`` are
+``1m..9s``, ``27-30`` the winds ``east/south/west/north``, ``31-33`` the
+dragons ``white/gd/rd`` (haku / hatsu / chun) and ``34-36`` the red fives
+``5mr/5pr/5sr``.  The asset set also contains ``back`` (tile back), ``oya``
+(dealer marker) and ``b`` (blank face) -- ``back`` is exposed here.
+
+This module is deliberately free of NiceGUI imports so that the analysis
+worker process can use it too.
+"""
+
+from __future__ import annotations
+
+__all__ = [
+    "tile_stem", "tile_url", "tile_label", "tile_long_label",
+    "seat_wind_label", "HONOR_LABELS",
+]
+
+
+_SUITS = ("m", "p", "s")
+_HONOR_STEMS = ("east", "south", "west", "north", "white", "gd", "rd")
+_RED_STEMS = {34: "5mr", 35: "5pr", 36: "5sr"}
+_RED_TO_TYPE = {34: 4, 35: 13, 36: 22}  # red five -> its folded tile type
+
+#: short labels, aligned with ``belief.report.tile_name`` + the red suffix
+HONOR_LABELS = ("E", "S", "W", "N", "P", "F", "C")
+HONOR_LONG = ("East", "South", "West", "North",
+              "Haku (white)", "Hatsu (green)", "Chun (red)")
+
+_SEAT_WINDS = ("East", "South", "West", "North")
+
+
+def tile_stem(tile: int) -> str:
+    """Tile id 0-36 -> asset file stem ('5p', '5pr', 'east', ...)."""
+    t = int(tile)
+    if t in _RED_STEMS:
+        return _RED_STEMS[t]
+    if 0 <= t < 27:
+        return f"{t % 9 + 1}{_SUITS[t // 9]}"
+    if 27 <= t < 34:
+        return _HONOR_STEMS[t - 27]
+    raise ValueError(f"bad tile id {tile}")
+
+
+def tile_url(tile: int, style: str = "en") -> str:
+    """Static URL of one tile (served by ``app.add_static_files('/tiles')``)."""
+    return f"/tiles/{style}/{tile_stem(tile)}.svg"
+
+
+def back_url(style: str = "en") -> str:
+    return f"/tiles/{style}/back.svg"
+
+
+def tile_label(tile: int) -> str:
+    """Short label: '5m', 'E', 'P', red fives as '5pr'."""
+    t = int(tile)
+    if t in _RED_STEMS:
+        return _RED_STEMS[t]
+    if 0 <= t < 27:
+        return f"{t % 9 + 1}{_SUITS[t // 9]}"
+    if 27 <= t < 34:
+        return HONOR_LABELS[t - 27]
+    raise ValueError(f"bad tile id {tile}")
+
+
+def tile_long_label(tile: int) -> str:
+    """Human label: '5 pin', 'East', 'Chun (red)', '5 pin (red)'."""
+    t = int(tile)
+    if t in _RED_STEMS:
+        return tile_long_label(_RED_TO_TYPE[t]) + " (red)"
+    if 0 <= t < 27:
+        return f"{t % 9 + 1} {('man', 'pin', 'sou')[t // 9]}"
+    if 27 <= t < 34:
+        return HONOR_LONG[t - 27]
+    raise ValueError(f"bad tile id {tile}")
+
+
+def seat_wind_label(seat: int, oya: int) -> str:
+    """Seat wind of absolute ``seat`` given the dealer ``oya``."""
+    return _SEAT_WINDS[(int(seat) - int(oya)) % 4]

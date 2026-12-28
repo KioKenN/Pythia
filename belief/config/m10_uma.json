@@ -1,0 +1,10 @@
+{
+ "schedule": [15, 5, -5, -15],
+ "unit": 1000,
+ "oka": 0,
+ "tie_break": "seat_order",
+ "objective": "auto",
+ "game_mode": "hanchan",
+ "blend_lambda": 1.0,
+ "note": "Default 4-player uma in 1000-point units (no oka).  The core output is P(final rank = 1..4); E[uma] is a linear combination.  game_mode is 'hanchan' for this dataset; 'tonpuu' is reserved for a future dataset."
+}

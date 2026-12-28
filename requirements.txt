@@ -1,0 +1,9 @@
+# Pythia runtime dependencies (Python 3.12+; CPU-only JAX).
+#
+# The MIT-licensed `mahjong` hand calculator is vendored in vendor/mahjong/
+# (pinned 2.0.0 snapshot).  It is intentionally NOT a pip dependency here.
+nicegui==4.0.0
+jax==0.11.2
+flax==0.12.10
+numpy>=2.1,<3
+msgpack>=1.0,<2

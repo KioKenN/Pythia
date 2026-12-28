@@ -1,0 +1,38 @@
+{
+  "schema": "m12-special-rules-v1",
+  "unique_attempt": 11,
+  "unique_desperate": 10,
+  "unique_hopeless": 9,
+  "note": "Current theory: 11 unique terminal/honour types is a clear kokushi attempt; 10 only when desperate for a big hand; 9 or fewer is usually not worth it. `measured` is the 20k calib opening-hand win rate (scan_own --special-only); high-unique cells stay too sparse to overrule the theory thresholds.",
+  "measured": {
+    "0": {"n": 74, "win_rate": 0.5405},
+    "1": {"n": 782, "win_rate": 0.4041},
+    "2": {"n": 4242, "win_rate": 0.3197},
+    "3": {"n": 12087, "win_rate": 0.2801},
+    "4": {"n": 20204, "win_rate": 0.2352},
+    "5": {"n": 20976, "win_rate": 0.1906},
+    "6": {"n": 13901, "win_rate": 0.1639},
+    "7": {"n": 5702, "win_rate": 0.1238},
+    "8": {"n": 1423, "win_rate": 0.1012},
+    "9": {"n": 33, "win_rate": 0.0909},
+    "10": {"n": 17, "win_rate": 0.1176},
+    "11": {"n": 1, "win_rate": 0.0}
+  },
+  "th_count_measured": {
+    "0": {"n": 74, "win_rate": 0.5405},
+    "1": {"n": 601, "win_rate": 0.421},
+    "2": {"n": 2698, "win_rate": 0.3288},
+    "3": {"n": 7739, "win_rate": 0.2684},
+    "4": {"n": 14016, "win_rate": 0.2407},
+    "5": {"n": 17781, "win_rate": 0.207},
+    "6": {"n": 16775, "win_rate": 0.1879},
+    "7": {"n": 11356, "win_rate": 0.1807},
+    "8": {"n": 5786, "win_rate": 0.1735},
+    "9": {"n": 1987, "win_rate": 0.1701},
+    "10": {"n": 511, "win_rate": 0.1996},
+    "11": {"n": 103, "win_rate": 0.1748},
+    "12": {"n": 15, "win_rate": 0.1333}
+  },
+  "source": "belief/results/m12_special_calib_20k.json"
+}
+

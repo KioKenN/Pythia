@@ -1,0 +1,924 @@
+{
+ "source": "Miinin, Statistical Mahjong Strategy (Tenhou Houou east-south logs), translated by anon; docs/statistical_mahjong_book.tex",
+ "units": "percent; danger = P(dealing in with the tile) against one riichi opponent",
+ "number_danger_columns": [
+  "passed_suji",
+  "non_suji_5",
+  "non_suji_46",
+  "non_suji_37",
+  "non_suji_28",
+  "non_suji_19",
+  "half_suji_5",
+  "half_suji_46a",
+  "half_suji_46b",
+  "suji_37",
+  "suji_28",
+  "suji_19",
+  "full_suji_5",
+  "full_suji_46"
+ ],
+ "number_danger": {
+  "1": {
+   "passed_suji": 1.0,
+   "non_suji_5": 5.7,
+   "non_suji_46": 5.7,
+   "non_suji_37": 5.8,
+   "non_suji_28": 4.7,
+   "non_suji_19": 3.4,
+   "half_suji_5": 2.5,
+   "half_suji_46a": 2.5,
+   "half_suji_46b": 3.1,
+   "suji_37": 5.6,
+   "suji_28": 3.8,
+   "suji_19": 1.8,
+   "full_suji_5": null,
+   "full_suji_46": null
+  },
+  "2": {
+   "passed_suji": 1.7,
+   "non_suji_5": 6.6,
+   "non_suji_46": 6.9,
+   "non_suji_37": 6.3,
+   "non_suji_28": 5.2,
+   "non_suji_19": 4.0,
+   "half_suji_5": 3.5,
+   "half_suji_46a": 3.5,
+   "half_suji_46b": 4.1,
+   "suji_37": 5.3,
+   "suji_28": 3.5,
+   "suji_19": 1.9,
+   "full_suji_5": 0.8,
+   "full_suji_46": 2.6
+  },
+  "3": {
+   "passed_suji": 2.5,
+   "non_suji_5": 7.7,
+   "non_suji_46": 8.0,
+   "non_suji_37": 6.7,
+   "non_suji_28": 5.8,
+   "non_suji_19": 4.6,
+   "half_suji_5": 4.3,
+   "half_suji_46a": 4.1,
+   "half_suji_46b": 4.9,
+   "suji_37": 5.2,
+   "suji_28": 3.6,
+   "suji_19": 1.8,
+   "full_suji_5": 1.6,
+   "full_suji_46": 2.0
+  },
+  "4": {
+   "passed_suji": 3.2,
+   "non_suji_5": 8.5,
+   "non_suji_46": 8.9,
+   "non_suji_37": 7.1,
+   "non_suji_28": 6.2,
+   "non_suji_19": 5.1,
+   "half_suji_5": 4.8,
+   "half_suji_46a": 4.7,
+   "half_suji_46b": 5.6,
+   "suji_37": 5.2,
+   "suji_28": 3.8,
+   "suji_19": 1.7,
+   "full_suji_5": 1.6,
+   "full_suji_46": 2.0
+  },
+  "5": {
+   "passed_suji": 4.0,
+   "non_suji_5": 9.4,
+   "non_suji_46": 9.7,
+   "non_suji_37": 7.5,
+   "non_suji_28": 6.7,
+   "non_suji_19": 5.5,
+   "half_suji_5": 5.3,
+   "half_suji_46a": 5.1,
+   "half_suji_46b": 6.0,
+   "suji_37": 5.3,
+   "suji_28": 3.7,
+   "suji_19": 1.7,
+   "full_suji_5": 1.7,
+   "full_suji_46": 2.0
+  },
+  "6": {
+   "passed_suji": 4.8,
+   "non_suji_5": 10.2,
+   "non_suji_46": 10.5,
+   "non_suji_37": 7.9,
+   "non_suji_28": 7.1,
+   "non_suji_19": 5.9,
+   "half_suji_5": 5.8,
+   "half_suji_46a": 5.6,
+   "half_suji_46b": 6.4,
+   "suji_37": 5.2,
+   "suji_28": 3.7,
+   "suji_19": 1.7,
+   "full_suji_5": 1.8,
+   "full_suji_46": 2.0
+  },
+  "7": {
+   "passed_suji": 5.6,
+   "non_suji_5": 11.0,
+   "non_suji_46": 11.3,
+   "non_suji_37": 8.4,
+   "non_suji_28": 7.5,
+   "non_suji_19": 6.3,
+   "half_suji_5": 6.3,
+   "half_suji_46a": 6.1,
+   "half_suji_46b": 6.8,
+   "suji_37": 5.3,
+   "suji_28": 3.7,
+   "suji_19": 1.7,
+   "full_suji_5": 2.0,
+   "full_suji_46": 2.1
+  },
+  "8": {
+   "passed_suji": 6.3,
+   "non_suji_5": 11.9,
+   "non_suji_46": 12.2,
+   "non_suji_37": 8.9,
+   "non_suji_28": 8.0,
+   "non_suji_19": 6.8,
+   "half_suji_5": 6.9,
+   "half_suji_46a": 6.6,
+   "half_suji_46b": 7.4,
+   "suji_37": 5.3,
+   "suji_28": 3.8,
+   "suji_19": 1.7,
+   "full_suji_5": 2.1,
+   "full_suji_46": 2.2
+  },
+  "9": {
+   "passed_suji": 7.1,
+   "non_suji_5": 12.8,
+   "non_suji_46": 13.1,
+   "non_suji_37": 9.5,
+   "non_suji_28": 8.6,
+   "non_suji_19": 7.4,
+   "half_suji_5": 7.4,
+   "half_suji_46a": 7.2,
+   "half_suji_46b": 7.9,
+   "suji_37": 5.5,
+   "suji_28": 3.9,
+   "suji_19": 1.8,
+   "full_suji_5": 2.2,
+   "full_suji_46": 2.3
+  },
+  "10": {
+   "passed_suji": 7.8,
+   "non_suji_5": 13.8,
+   "non_suji_46": 14.1,
+   "non_suji_37": 10.1,
+   "non_suji_28": 9.2,
+   "non_suji_19": 8.0,
+   "half_suji_5": 8.0,
+   "half_suji_46a": 7.8,
+   "half_suji_46b": 8.5,
+   "suji_37": 5.6,
+   "suji_28": 4.0,
+   "suji_19": 1.9,
+   "full_suji_5": 2.4,
+   "full_suji_46": 2.4
+  },
+  "11": {
+   "passed_suji": 8.5,
+   "non_suji_5": 14.9,
+   "non_suji_46": 15.1,
+   "non_suji_37": 10.8,
+   "non_suji_28": 9.9,
+   "non_suji_19": 8.7,
+   "half_suji_5": 8.7,
+   "half_suji_46a": 8.5,
+   "half_suji_46b": 9.2,
+   "suji_37": 5.7,
+   "suji_28": 4.2,
+   "suji_19": 2.0,
+   "full_suji_5": 2.5,
+   "full_suji_46": 2.6
+  },
+  "12": {
+   "passed_suji": 9.2,
+   "non_suji_5": 16.0,
+   "non_suji_46": 16.3,
+   "non_suji_37": 11.6,
+   "non_suji_28": 10.6,
+   "non_suji_19": 9.4,
+   "half_suji_5": 9.4,
+   "half_suji_46a": 9.2,
+   "half_suji_46b": 9.9,
+   "suji_37": 6.0,
+   "suji_28": 4.4,
+   "suji_19": 2.2,
+   "full_suji_5": 2.7,
+   "full_suji_46": 2.7
+  },
+  "13": {
+   "passed_suji": 9.8,
+   "non_suji_5": 17.2,
+   "non_suji_46": 17.5,
+   "non_suji_37": 12.4,
+   "non_suji_28": 11.4,
+   "non_suji_19": 10.2,
+   "half_suji_5": 10.2,
+   "half_suji_46a": 10.0,
+   "half_suji_46b": 10.6,
+   "suji_37": 6.2,
+   "suji_28": 4.6,
+   "suji_19": 2.4,
+   "full_suji_5": 3.0,
+   "full_suji_46": 3.0
+  },
+  "14": {
+   "passed_suji": 10.5,
+   "non_suji_5": 18.5,
+   "non_suji_46": 18.8,
+   "non_suji_37": 13.3,
+   "non_suji_28": 12.3,
+   "non_suji_19": 11.1,
+   "half_suji_5": 11.0,
+   "half_suji_46a": 10.9,
+   "half_suji_46b": 11.4,
+   "suji_37": 6.6,
+   "suji_28": 4.9,
+   "suji_19": 2.7,
+   "full_suji_5": 3.2,
+   "full_suji_46": 3.1
+  },
+  "15": {
+   "passed_suji": 11.1,
+   "non_suji_5": 19.9,
+   "non_suji_46": 20.1,
+   "non_suji_37": 14.3,
+   "non_suji_28": 13.3,
+   "non_suji_19": 12.0,
+   "half_suji_5": 11.9,
+   "half_suji_46a": 11.8,
+   "half_suji_46b": 12.3,
+   "suji_37": 7.0,
+   "suji_28": 5.3,
+   "suji_19": 3.0,
+   "full_suji_5": 3.4,
+   "full_suji_46": 3.4
+  },
+  "16": {
+   "passed_suji": 11.6,
+   "non_suji_5": 21.3,
+   "non_suji_46": 21.7,
+   "non_suji_37": 15.4,
+   "non_suji_28": 14.3,
+   "non_suji_19": 13.1,
+   "half_suji_5": 12.9,
+   "half_suji_46a": 12.8,
+   "half_suji_46b": 13.3,
+   "suji_37": 7.4,
+   "suji_28": 5.7,
+   "suji_19": 3.3,
+   "full_suji_5": 3.7,
+   "full_suji_46": 3.6
+  },
+  "17": {
+   "passed_suji": 12.2,
+   "non_suji_5": 22.9,
+   "non_suji_46": 23.2,
+   "non_suji_37": 16.6,
+   "non_suji_28": 15.4,
+   "non_suji_19": 14.2,
+   "half_suji_5": 14.0,
+   "half_suji_46a": 13.8,
+   "half_suji_46b": 14.4,
+   "suji_37": 8.0,
+   "suji_28": 6.1,
+   "suji_19": 3.6,
+   "full_suji_5": 3.9,
+   "full_suji_46": 3.9
+  },
+  "18": {
+   "passed_suji": 12.7,
+   "non_suji_5": 24.7,
+   "non_suji_46": 24.9,
+   "non_suji_37": 17.9,
+   "non_suji_28": 16.7,
+   "non_suji_19": 15.4,
+   "half_suji_5": 15.2,
+   "half_suji_46a": 15.0,
+   "half_suji_46b": 15.6,
+   "suji_37": 8.5,
+   "suji_28": 6.6,
+   "suji_19": 4.0,
+   "full_suji_5": 4.3,
+   "full_suji_46": 4.2
+  },
+  "19": {
+   "passed_suji": 13.3,
+   "non_suji_5": 27.5,
+   "non_suji_46": 27.8,
+   "non_suji_37": 20.4,
+   "non_suji_28": 19.1,
+   "non_suji_19": 17.8,
+   "half_suji_5": 17.5,
+   "half_suji_46a": 17.5,
+   "half_suji_46b": 17.5,
+   "suji_37": 9.8,
+   "suji_28": 7.4,
+   "suji_19": 5.0,
+   "full_suji_5": 5.1,
+   "full_suji_46": 5.1
+  }
+ },
+ "honor_danger_columns": [
+  "passed_suji",
+  "yakuhai_live",
+  "yakuhai_1",
+  "yakuhai_2",
+  "guest_live",
+  "guest_1",
+  "guest_2"
+ ],
+ "honor_danger": {
+  "1": {
+   "passed_suji": 1.0,
+   "yakuhai_live": 2.1,
+   "yakuhai_1": 1.2,
+   "yakuhai_2": 0.5,
+   "guest_live": 2.4,
+   "guest_1": 1.4,
+   "guest_2": 1.2
+  },
+  "2": {
+   "passed_suji": 1.7,
+   "yakuhai_live": 2.3,
+   "yakuhai_1": 1.2,
+   "yakuhai_2": 0.5,
+   "guest_live": 2.7,
+   "guest_1": 1.3,
+   "guest_2": 0.4
+  },
+  "3": {
+   "passed_suji": 2.5,
+   "yakuhai_live": 2.4,
+   "yakuhai_1": 1.2,
+   "yakuhai_2": 0.3,
+   "guest_live": 2.6,
+   "guest_1": 1.2,
+   "guest_2": 0.3
+  },
+  "4": {
+   "passed_suji": 3.2,
+   "yakuhai_live": 2.6,
+   "yakuhai_1": 1.1,
+   "yakuhai_2": 0.2,
+   "guest_live": 2.6,
+   "guest_1": 1.2,
+   "guest_2": 0.2
+  },
+  "5": {
+   "passed_suji": 4.0,
+   "yakuhai_live": 2.9,
+   "yakuhai_1": 1.2,
+   "yakuhai_2": 0.2,
+   "guest_live": 2.8,
+   "guest_1": 1.2,
+   "guest_2": 0.2
+  },
+  "6": {
+   "passed_suji": 4.8,
+   "yakuhai_live": 3.2,
+   "yakuhai_1": 1.3,
+   "yakuhai_2": 0.2,
+   "guest_live": 2.9,
+   "guest_1": 1.3,
+   "guest_2": 0.2
+  },
+  "7": {
+   "passed_suji": 5.6,
+   "yakuhai_live": 3.6,
+   "yakuhai_1": 1.4,
+   "yakuhai_2": 0.2,
+   "guest_live": 3.2,
+   "guest_1": 1.4,
+   "guest_2": 0.2
+  },
+  "8": {
+   "passed_suji": 6.3,
+   "yakuhai_live": 4.0,
+   "yakuhai_1": 1.6,
+   "yakuhai_2": 0.2,
+   "guest_live": 3.5,
+   "guest_1": 1.6,
+   "guest_2": 0.2
+  },
+  "9": {
+   "passed_suji": 7.1,
+   "yakuhai_live": 4.6,
+   "yakuhai_1": 1.9,
+   "yakuhai_2": 0.3,
+   "guest_live": 4.0,
+   "guest_1": 1.8,
+   "guest_2": 0.2
+  },
+  "10": {
+   "passed_suji": 7.8,
+   "yakuhai_live": 5.3,
+   "yakuhai_1": 2.2,
+   "yakuhai_2": 0.3,
+   "guest_live": 4.6,
+   "guest_1": 2.1,
+   "guest_2": 0.3
+  },
+  "11": {
+   "passed_suji": 8.5,
+   "yakuhai_live": 6.0,
+   "yakuhai_1": 2.6,
+   "yakuhai_2": 0.4,
+   "guest_live": 5.1,
+   "guest_1": 2.5,
+   "guest_2": 0.3
+  },
+  "12": {
+   "passed_suji": 9.2,
+   "yakuhai_live": 6.8,
+   "yakuhai_1": 3.1,
+   "yakuhai_2": 0.4,
+   "guest_live": 5.9,
+   "guest_1": 3.0,
+   "guest_2": 0.4
+  },
+  "13": {
+   "passed_suji": 9.8,
+   "yakuhai_live": 7.8,
+   "yakuhai_1": 3.7,
+   "yakuhai_2": 0.5,
+   "guest_live": 6.6,
+   "guest_1": 3.7,
+   "guest_2": 0.5
+  },
+  "14": {
+   "passed_suji": 10.5,
+   "yakuhai_live": 8.8,
+   "yakuhai_1": 4.4,
+   "yakuhai_2": 0.7,
+   "guest_live": 7.4,
+   "guest_1": 4.4,
+   "guest_2": 0.6
+  },
+  "15": {
+   "passed_suji": 11.1,
+   "yakuhai_live": 9.9,
+   "yakuhai_1": 5.2,
+   "yakuhai_2": 0.8,
+   "guest_live": 8.4,
+   "guest_1": 5.3,
+   "guest_2": 0.8
+  },
+  "16": {
+   "passed_suji": 11.6,
+   "yakuhai_live": 11.2,
+   "yakuhai_1": 6.2,
+   "yakuhai_2": 1.0,
+   "guest_live": 9.4,
+   "guest_1": 6.5,
+   "guest_2": 0.9
+  },
+  "17": {
+   "passed_suji": 12.2,
+   "yakuhai_live": 12.4,
+   "yakuhai_1": 7.3,
+   "yakuhai_2": 1.3,
+   "guest_live": 10.5,
+   "guest_1": 7.7,
+   "guest_2": 1.2
+  },
+  "18": {
+   "passed_suji": 12.7,
+   "yakuhai_live": 13.9,
+   "yakuhai_1": 8.5,
+   "yakuhai_2": 1.7,
+   "guest_live": 11.8,
+   "guest_1": 9.4,
+   "guest_2": 1.6
+  },
+  "19": {
+   "passed_suji": 13.3,
+   "yakuhai_live": 18.1,
+   "yakuhai_1": 12.1,
+   "yakuhai_2": 2.8,
+   "guest_live": 14.7,
+   "guest_1": 12.6,
+   "guest_2": 2.1
+  }
+ },
+ "overall_turn9": {
+  "non_suji_5": 12.8,
+  "non_suji_46": 13.1,
+  "non_suji_37": 9.5,
+  "non_suji_28": 8.6,
+  "non_suji_19": 7.4,
+  "half_suji_5": 7.4,
+  "half_suji_46": 7.5,
+  "suji_37": 5.5,
+  "suji_28": 3.9,
+  "suji_19": 1.8,
+  "full_suji_5": 2.2,
+  "full_suji_46": 2.3
+ },
+ "no_chance_turn9": {
+  "non_suji_5": 8.4,
+  "non_suji_46": 8.1,
+  "non_suji_37": 3.4,
+  "non_suji_28": 2.0,
+  "non_suji_19": 1.8
+ },
+ "one_chance_turn9": {
+  "non_suji_5": 10.6,
+  "non_suji_46": 10.7,
+  "non_suji_37": 6.7,
+  "non_suji_28": 6.5,
+  "non_suji_19": 6.1
+ },
+ "sotogawa": {
+  "note": "comparable to suji; 3p 4%, 2p 3%, 1p 3% at turn 9",
+  "ratio_to_non_suji": 0.4
+ },
+ "honor_fallback": {
+  "honor_3": 0.1,
+  "honor_2": 0.3,
+  "honor_1": 2.6,
+  "honor_live": 4.3
+ },
+ "dora_uplift": 1.15,
+ "ura": {
+  "0": 69.2,
+  "1": 24.8,
+  "2": 4.1,
+  "3+": 1.9,
+  "note": "mentsu hand, riichi"
+ },
+ "yaku_value": {
+  "nondealer": {
+   "overall": [
+    5800,
+    4300
+   ],
+   "riichi_ippatsu": [
+    9400,
+    7600
+   ],
+   "riichi": [
+    7000,
+    5300
+   ],
+   "honitsu_open": [
+    7200,
+    6600
+   ],
+   "toitoi_open": [
+    8900,
+    7300
+   ],
+   "tanyao_open": [
+    3700,
+    3200
+   ],
+   "yakuhai": [
+    3400,
+    2800
+   ]
+  },
+  "dealer": {
+   "overall": [
+    8600,
+    6400
+   ],
+   "riichi_ippatsu": [
+    13700,
+    10900
+   ],
+   "riichi": [
+    10000,
+    7500
+   ],
+   "honitsu_open": [
+    10400,
+    9600
+   ],
+   "toitoi_open": [
+    12900,
+    10500
+   ],
+   "tanyao_open": [
+    5300,
+    4700
+   ],
+   "yakuhai": [
+    5300,
+    4500
+   ]
+  },
+  "note": "[tsumo, ron] average points, non-dealer and dealer"
+ },
+ "betaori": {
+  "turn9_one_riichi": {
+   "nondealer_vs_nondealer": -1100,
+   "vs_dealer": -1700,
+   "dealer_vs_nondealer": -1700,
+   "outcomes": "40% opponent tsumo / 27% lateral / 30% ryuukyoku"
+  },
+  "two_riichi_turn11": {
+   "two_nondealers": -1000,
+   "dealer_and_nondealer": -1300,
+   "dealer_folding": -1700,
+   "outcomes": "41% opponent tsumo / 43% lateral / 14% ryuukyoku"
+  }
+ },
+ "chase_rate": 0.17,
+ "avg_turn_head_start_riichi": 8.5,
+ "good_shape_share": {
+  "1": 0.32,
+  "4": 0.56,
+  "overall": 0.62
+ },
+ "wait_win": {
+  "ryanmen_riichi": {
+   "win": [
+    68,
+    57,
+    42
+   ],
+   "tsumo_share": [
+    59,
+    56,
+    54
+   ],
+   "deal_in": [
+    7,
+    11,
+    15
+   ],
+   "opp_tsumo": [
+    8,
+    11,
+    13
+   ],
+   "turns": [
+    5,
+    8,
+    12
+   ]
+  },
+  "ryanmen_dama": {
+   "win": [
+    85,
+    73,
+    56
+   ],
+   "tsumo_share": [
+    29,
+    28,
+    30
+   ],
+   "deal_in": [
+    4,
+    8,
+    13
+   ],
+   "opp_tsumo": [
+    5,
+    8,
+    13
+   ],
+   "turns": [
+    5,
+    8,
+    12
+   ]
+  },
+  "bad_shape_riichi": {
+   "win": [
+    53,
+    43,
+    31
+   ],
+   "tsumo_share": [
+    48,
+    46,
+    44
+   ],
+   "deal_in": [
+    11,
+    14,
+    17
+   ],
+   "chased": [
+    22,
+    22,
+    16
+   ],
+   "mangan_plus_deal_in": [
+    3,
+    3,
+    3
+   ],
+   "turns": [
+    5,
+    8,
+    12
+   ]
+  },
+  "honor_riichi": {
+   "win": [
+    69,
+    56,
+    40
+   ],
+   "tsumo_share": [
+    32,
+    34,
+    36
+   ],
+   "deal_in": [
+    9,
+    13,
+    16
+   ],
+   "turns": [
+    5,
+    8,
+    12
+   ]
+  },
+  "bad_shape_by_tile_0visible": {
+   "non_suji_456": 37,
+   "non_suji_37": 43,
+   "non_suji_28": 46,
+   "half_suji_456": 40,
+   "non_suji_19": 47,
+   "suji_37": 51,
+   "suji_28": 55,
+   "full_suji_456": 51,
+   "suji_19": 58
+  },
+  "bad_shape_by_tile_2visible": {
+   "non_suji_456": 23,
+   "non_suji_37": 28,
+   "non_suji_28": 34,
+   "half_suji_456": 24,
+   "non_suji_19": 44,
+   "suji_37": 35,
+   "suji_28": 43,
+   "full_suji_456": 36,
+   "suji_19": 56
+  },
+  "bad_shape_by_tile_0visible_tsumo": {
+   "non_suji_456": 63,
+   "non_suji_37": 52,
+   "non_suji_28": 47,
+   "half_suji_456": 53,
+   "non_suji_19": 37,
+   "suji_37": 37,
+   "suji_28": 32,
+   "full_suji_456": 34,
+   "suji_19": 24
+  },
+  "bad_shape_by_tile_2visible_tsumo": {
+   "non_suji_456": 57,
+   "non_suji_37": 46,
+   "non_suji_28": 42,
+   "half_suji_456": 48,
+   "non_suji_19": 33,
+   "suji_37": 32,
+   "suji_28": 30,
+   "full_suji_456": 31,
+   "suji_19": 25
+  },
+  "bad_shape_by_tile_note": "M27: table_badwait_type (ch.1 s11) tsumo column, i.e. the share of the wins that are tsumo; the ron fraction of a tanki is 1 - tsumo/win.  Only the non-suji columns are served: the suji rows need opponent-discard evidence about the wait tile, which a chiitoi hand cannot establish from its own tiles.",
+  "bad_shape_dama": {
+   "win": [
+    73,
+    58,
+    40
+   ],
+   "turns": [
+    5,
+    8,
+    12
+   ],
+   "note": "book table badwaitriichiwinrates (dama bad-shape rows)"
+  },
+  "honor_dama": {
+   "win": [
+    77,
+    59,
+    42
+   ],
+   "tsumo_share": [
+    25,
+    29,
+    31
+   ],
+   "deal_in": [
+    7,
+    11,
+    16
+   ],
+   "turns": [
+    5,
+    8,
+    12
+   ],
+   "note": "book table honor_wait_stats (dama rows)"
+  }
+ },
+ "push_fold": {
+  "one_riichi": "1 han fold, 2 han maybe, 3 han push (vs dealer 2 han barely)",
+  "two_riichi": "ryanmen push; bad shape needs 4 han non-dealer / 3 han dealer for a 10% tile",
+  "riichi_vs_dama": "riichi retains >=70% of the dama win rate and roughly doubles value below 5200"
+ },
+ "visible4_rate": 0.0158,
+ "visible4_rate_number": 0.0158,
+ "visible4_rate_honor": 0.0,
+ "visible4_number_ratio": {
+  "19": 0.618,
+  "28": 0.513,
+  "37": 0.866,
+  "46": 0.99,
+  "5": 0.9
+ },
+ "visible4_number_ratio_note": "Clean M12.5 20k calib scan (threat-specific riichi, the class now excludes suji+4-visible): visible4/non-suji measured ratio 1/9 5.46/8.85=0.618, 2/8 5.72/11.15=0.513, 3/7 10.00/11.55=0.866, 4/6 14.81/14.99=0.988, 5 10.00/15.27=0.655 (n=54 and 20; 5 smoothed to 0.900 toward the structural expectation because the cell has only 2 events). A 4-visible number still has sequence waits, so it is priced from the rank's non-suji cell scaled by this ratio, not as a near-safe class. The old rank-blind 1.58% was the pooled honour+number class and is not used.",
+ "visible4_number_regime_ratio": {
+  "19": {
+   "open": 0.238,
+   "closed": 0.436
+  },
+  "28": {
+   "open": 0.474,
+   "closed": 0.673
+  },
+  "37": {
+   "open": 0.357,
+   "closed": 0.625
+  },
+  "46": {
+   "open": 0.177,
+   "closed": 0.548
+  },
+  "5": {
+   "open": 0.288,
+   "closed": 0.86
+  }
+ },
+ "visible4_number_regime_ratio_note": "open/closed danger relative to riichi for a 4-visible number, clean M12.5 20k calib scan. Called hands are safer against 4-visible numbers because their waits are disproportionately pair/triplet waits, which the 4th copy rules out; the 5-closed cell has n=11 and is capped at the structural 0.86 rather than the noisy 1.82.",
+ "visible4_note": "historical: the old 1.58% was the pooled honour+number class (numbers 110/6962, honours 0/6619) and was too low for numbers. A 4-visible number keeps ryanmen/kanchan/penchan waits, so M12.5 uses visible4_number_ratio on the rank's non-suji cell; honours stay 0 (pair/triplet waits impossible). See visible4_number_ratio_note.",
+ "honor_tanki": {
+  "turns": [
+   8,
+   12
+  ],
+  "ron_rate": {
+   "0": [
+    0.33,
+    0.18
+   ],
+   "1": [
+    0.42,
+    0.32
+   ],
+   "2": [
+    0.36,
+    0.3
+   ]
+  },
+  "ron_fraction": {
+   "0": [
+    0.66,
+    0.59
+   ],
+   "1": [
+    0.73,
+    0.71
+   ],
+   "2": [
+    0.74,
+    0.75
+   ]
+  },
+  "source": "honor_tanki_riichi_data (ch.1 s11); win = ron_rate / ron_fraction",
+  "note": "visibility = copies of the wait tile already visible (0/1/2); the table is a head-start honour-tanki riichi cohort.  A tanki wait on a once-discarded honour wins more often than a live tanki because opponents discard it more readily; the product serves this as a visibility-conditioned prior, not as a blanket honour boost."
+ },
+ "ippatsu_share": {
+  "turns": [
+   5,
+   8,
+   12
+  ],
+  "ryanmen_riichi": [
+   13,
+   16,
+   23
+  ],
+  "bad_shape_riichi": [
+   10,
+   14,
+   20
+  ],
+  "source": "Miinin, Statistical Mahjong Strategy, head-start riichi tables (ippatsu share of wins at turns 5/8/12)",
+  "note": "share of riichi WINS that were ippatsu; used as P(ippatsu | win) only when the declaration is part of the action, never as a certainty.  Dama = 0.  Honour waits use the bad-shape cell (the book has no honour ippatsu row)."
+ }
+}
