@@ -188,6 +188,14 @@ class TileStrip:
         for im in self.images:
             im.visible = False
 
+    def set_style(self, style: str) -> None:
+        """Switch the artwork set; the next ``render`` re-issues every source."""
+        if style == self.style:
+            return
+        self.style = style
+        self._src = [None] * len(self.images)
+        self._sty = [None] * len(self.images)
+
     def _ghost_from(self, start: int, *, gap_at: int | None = None,
                     gap: int = 0) -> None:
         """Keep slots ``start..reserve`` in the layout as invisible spacers."""
@@ -490,6 +498,11 @@ class SeatBlock:
                 "white-space:nowrap")
 
 
+    def set_style(self, style: str) -> None:
+        self.style = style
+        for strip in (self.hand, self.melds, self.river):
+            strip.set_style(style)
+
     def render(self, *, wind: str, score, riichi: bool, n_melds: int,
                tiles=None, backs: int = 0, drawn=None, melds=(),
                river=(), dim=(), danger=None, drawn_danger=None,
@@ -573,6 +586,12 @@ class Board:
                                           classes="gap-[2px] flex-nowrap")
                 self.wall_label = ui.label("").classes(
                     "text-[11px] text-grey-5").style("white-space:nowrap")
+
+    def set_style(self, style: str) -> None:
+        self.style = style
+        for block in (self.top, self.left, self.right, self.own):
+            block.set_style(style)
+        self.dora.set_style(style)
 
     @staticmethod
     def _cell(block: SeatBlock, area: str) -> SeatBlock:

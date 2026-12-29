@@ -1861,6 +1861,15 @@ class ReviewSession:
                 "show the log's player names before the seat wind on the "
                 "board (e.g. Player 1 · East · toimen · 18,800)").mark(
                     "names-switch")
+            self.tiles_select = ui.select(
+                {"ja": "traditional (clean)",
+                 "en": "with number / letter hints"},
+                value=self.tile_style, label="tile artwork",
+                on_change=self._toggle_tiles).props(
+                    "dense dark options-dense").classes("w-full").tooltip(
+                "the clean traditional tiles, or the set that adds arabic "
+                "numerals and latin honour letters for players who do not "
+                "read the tiles yet").mark("tiles-select")
         self.report = PerformanceReport(
             on_goto=self._report_goto, on_tab=self._report_tab)
         with ui.header().classes("items-center justify-between bg-grey-10 "
@@ -2021,6 +2030,16 @@ class ReviewSession:
     def _toggle_names(self, e) -> None:
         """Show/hide the log's player names in the board seat titles."""
         self.show_names = bool(e.value)
+        self._render()
+
+    def _toggle_tiles(self, e) -> None:
+        """Switch the tile artwork set on the board and in the panel."""
+        style = str(e.value or DEFAULT_STYLE)
+        if style == self.tile_style:
+            return
+        self.tile_style = style
+        self.board.set_style(style)
+        self.panel.set_style(style)
         self._render()
 
     def _sync_round_menu(self) -> None:

@@ -611,6 +611,14 @@ class DecisionPanel:
                 return i + 1
         return None
 
+    def set_style(self, style: str) -> None:
+        """Switch the tile artwork; the next ``render`` rebuilds the tiles."""
+        if style == self.style:
+            return
+        self.style = style
+        for cells in self.rows:
+            cells["_tile"] = None
+
     def render(self, state: dict) -> None:
         self._last_state = state
         cl = state.get("claim") or {}
@@ -623,7 +631,7 @@ class DecisionPanel:
                state.get("observer"), state.get("next_own_step"),
                state.get("step"), cl.get("state"), id(cl.get("result")),
                bool(cl.get("summary")), bool(cl.get("kan")),
-               bool(state.get("show_details", False)))
+               bool(state.get("show_details", False)), self.style)
         if sig != getattr(self, "_sig", None):
             self._sig = sig
             self._render_headline(state)

@@ -5,8 +5,10 @@
 
 Then open http://127.0.0.1:8799 .  ``/`` imports a log (Tenhou link, uploaded
 file or pasted text) and ``/review/<token>`` opens it.  Settings: reveal all
-hands, treat this round as the last round, show technical details and show
-player names.  The header round field is an all-rounds dropdown; the report
+hands, treat this round as the last round, show technical details, show
+player names and the tile artwork (clean traditional tiles by default, the
+number / letter set on request).  The header round field is an all-rounds
+dropdown; the report
 button opens the focused-seat performance screen with four tabs (discard /
 declaration / call / safety).  The ✕ button on both pages closes the browser
 tab (best effort) and stops this local server process.  Keyboard: left/right =
