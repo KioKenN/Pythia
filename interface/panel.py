@@ -556,6 +556,16 @@ class DecisionPanel:
     # rendering
     # ------------------------------------------------------------------ #
     @staticmethod
+    def _row_act(r: dict) -> str:
+        return str(r.get("action")
+                   or ("riichi" if r.get("riichi_action") else "dama"))
+
+    @classmethod
+    def _riichi_option(cls, rows) -> bool:
+        """True when the decision offers a riichi declaration on some row."""
+        return any(cls._row_act(r) == "riichi" for r in (rows or []))
+
+    @staticmethod
     def _ranked(ev: dict | None) -> list:
         rows = list((ev or {}).get("candidates") or [])
         # M12.6: when placement drives the order every row carries
@@ -708,7 +718,9 @@ class DecisionPanel:
                                      else actual)
                         ui.label(
                             f"you played {tile_label(played)}"
-                            + (f" ({act_mode})" if act_mode else "")
+                            + (f" ({act_mode})"
+                               if (act_mode and self._riichi_option(rows))
+                               else "")
                             + f"  ·  rank #{rank} of {len(rows)}").classes(
                             "text-base font-semibold")
                     if rank is None:
@@ -1239,10 +1251,11 @@ class DecisionPanel:
                     ui.label("#").classes(_RANK_W)
                     ui.label("").classes("w-[20px] shrink-0")
                     ui.label("tile").classes(_NAME_W)
-                    ui.label("act").classes(_ACT_W + " text-grey-5").tooltip(
+                    self.head_act = ui.label("act").classes(
+                        _ACT_W + " text-grey-5").tooltip(
                         "riichi = declare reach with this discard (ura "
-                        "branch, +1 han, 1000-point stick); dama = discard "
-                        "without declaring")
+                        "branch, +1 han, 1000-point stick); the column is "
+                        "only shown when a riichi declaration is possible")
                     ui.label("EV").classes(f"{_EV_W} pr-1").tooltip(
                         "rows below the ★ are ordered by raw EV; the ★ row is "
                         "the model's served pick (early turns: book/tile logic "
@@ -1266,6 +1279,9 @@ class DecisionPanel:
                         "shanten after this discard · ukeire (unseen "
                         "improving / winning tiles)")
             self._head_done = True
+        riichi_opt = self._riichi_option(rows)
+        if getattr(self, "head_act", None) is not None:
+            self.head_act.set_visibility(riichi_opt)
         if not rows:
             self._hide_rows(0)
             self._row_tiles = []
@@ -1312,12 +1328,15 @@ class DecisionPanel:
                 c["name"].set_text(tile_label(disp))
                 c["_tile"] = disp
             if c.get("_act") != act:
-                c["act"].set_text(str(act))
+                shown = ("riichi" if (riichi_opt and str(act) == "riichi")
+                         else "")
+                c["act"].set_text(shown)
                 c["act"].classes(
                     replace=(_ACT_W + " text-[9px] uppercase " +
-                             ("text-amber-300" if act == "riichi"
+                             ("text-amber-300" if shown
                               else "text-grey-5")))
                 c["_act"] = act
+            c["act"].visible = riichi_opt
             ev_v = r.get("ev")
             c["ev"].set_text(money(ev_v))
             w = (0.0 if ev_v is None else
@@ -1523,8 +1542,9 @@ class DecisionPanel:
             with self.d_tags:
                 if row.get("is_red"):
                     tag("red five", "fact")
-                tag("riichi" if str(action) == "riichi" else "dama",
-                    "rule")
+                if self._riichi_option(rows):
+                    tag("riichi" if str(action) == "riichi" else "dama",
+                        "rule")
                 if row.get("tenpai"):
                     tag("tenpai", "rule")
                 if row.get("safe_now"):
