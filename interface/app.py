@@ -100,10 +100,13 @@ atexit.register(shutdown_pool)
 ASSET_DIR = Path(__file__).resolve().parent / "assets"
 _REGISTERED = {"done": False}
 
-#: Scale the board down when the window is too short for its natural size (a
-#: 1600x900 laptop, for instance).  ``zoom`` is used rather than a transform so
-#: the layout box shrinks with it -- no compensating heights, no overlap -- and
-#: reading the natural height at ``zoom: 1`` cannot feed back into itself.
+#: Scale the board to the window: down when it is too small for the board's
+#: natural size (a 1600x900 laptop, for instance), up to ``MAX_UP`` when there
+#: is room (a large monitor gets larger, easier to read tiles).  ``zoom`` is
+#: used rather than a transform so the layout box scales with it -- no
+#: compensating heights, no overlap -- and reading the natural size at
+#: ``zoom: 1`` cannot feed back into itself.  The natural width travels as the
+#: ``--board-w`` CSS variable (``Board.fit_style``); the height is measured.
 #:
 #: The script also publishes the *measured* header height as ``--header-h``:
 #: the main row used to subtract a hard-coded 60px while the real header is
@@ -114,6 +117,8 @@ _REGISTERED = {"done": False}
 FIT_SCRIPT = """
 <script>
 (function () {
+  var MAX_UP = 1.30;
+  var MIN_DOWN = 0.55;
   function setHeaderHeight() {
     var h = document.querySelector('header');
     if (!h) return;                 // keep the 88px CSS fallback pre-render
@@ -126,11 +131,18 @@ FIT_SCRIPT = """
       var host = el.parentElement;
       if (!host) return;
       el.style.zoom = '';
-      var avail = host.clientHeight - 2;
-      var nat = el.getBoundingClientRect().height;
-      if (avail > 60 && nat > 0 && nat > avail) {
-        el.style.zoom = Math.max(0.55, (avail / nat)).toFixed(3);
-      }
+      var availH = host.clientHeight - 2;
+      var availW = host.clientWidth - 2;
+      var natH = el.getBoundingClientRect().height;
+      var cs = getComputedStyle(el);
+      var natW = parseFloat(cs.getPropertyValue('--board-w')) || 0;
+      var scales = [];
+      if (availH > 60 && natH > 0) scales.push(availH / natH);
+      if (availW > 100 && natW > 0) scales.push(availW / natW);
+      if (!scales.length) return;
+      var s = Math.min.apply(null, scales);
+      s = Math.min(MAX_UP, Math.max(MIN_DOWN, s));
+      if (Math.abs(s - 1) > 0.005) el.style.zoom = s.toFixed(3);
     });
   }
   window.addEventListener('resize', fit);
@@ -1937,9 +1949,11 @@ class ReviewSession:
                         "min-height:0;flex:1 1 auto;overflow:hidden;"
                         "align-items:center;justify-content:center;"
                         "width:100%"):
-                    with ui.element("div").classes("board-fit").style(
-                            "width:100%;display:flex;justify-content:center"):
+                    board_fit = ui.element("div").classes("board-fit").style(
+                        "width:100%;display:flex;justify-content:center")
+                    with board_fit:
                         self.board = Board(style=self.tile_style)
+                    board_fit.style(self.board.fit_style())
                 with ui.row().classes("items-center gap-2 flex-nowrap w-full "
                                       "px-1").style(
                         "height:36px;flex:0 0 36px;min-height:36px"):

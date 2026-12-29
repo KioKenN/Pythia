@@ -446,7 +446,7 @@ class SeatBlock:
     DRAWN_GAP = 14
 
     def __init__(self, rel: int, *, style: str = DEFAULT_STYLE, own: bool = False,
-                 tile_w: int = 22, river_w: int = 17, river_cols: int = 9,
+                 tile_w: int = 26, river_w: int = 20, river_cols: int = 9,
                  river_rows: int = 3, hand_slots: int = 13,
                  meld_slots: int = 12):
         self.rel = int(rel)
@@ -533,15 +533,19 @@ class Board:
     #: with the pot, and a *content-sized* middle column used to push the
     #: left/right seats around on nearly every step
     CENTER_W = 240
+    GRID_GAP = 6
+    OPP_TILE_W, OPP_RIVER_W = 26, 20
+    OWN_TILE_W, OWN_RIVER_W = 44, 28
+    DORA_TILE_W = 26
 
     def __init__(self, style: str = DEFAULT_STYLE):
         self.style = style
-        top_h = seat_height(22, 17, 3, False)
-        own_h = seat_height(38, 24, 3, True)
+        top_h = seat_height(self.OPP_TILE_W, self.OPP_RIVER_W, 3, False)
+        own_h = seat_height(self.OWN_TILE_W, self.OWN_RIVER_W, 3, True)
         # fixed grid rows and a fixed middle column: the board is a
         # constant-size card, so navigation never moves anything
         grid = ui.element("div").style(
-            "display:grid;width:100%;gap:6px;align-items:center;"
+            f"display:grid;width:100%;gap:{self.GRID_GAP}px;align-items:center;"
             "justify-items:center;"
             "grid-template-areas:'top top top' 'left center right' "
             "'bottom bottom bottom';"
@@ -551,14 +555,18 @@ class Board:
             # the blocks must be *created inside* the grid: NiceGUI attaches an
             # element to its creation context, so a block built earlier would
             # not be a grid item at all
-            self.top = self._cell(SeatBlock(2, style=style, tile_w=22,
-                                            river_w=17), "top")
-            self.left = self._cell(SeatBlock(3, style=style, tile_w=22,
-                                             river_w=17), "left")
-            self.right = self._cell(SeatBlock(1, style=style, tile_w=22,
-                                              river_w=17), "right")
+            self.top = self._cell(SeatBlock(2, style=style,
+                                            tile_w=self.OPP_TILE_W,
+                                            river_w=self.OPP_RIVER_W), "top")
+            self.left = self._cell(SeatBlock(3, style=style,
+                                             tile_w=self.OPP_TILE_W,
+                                             river_w=self.OPP_RIVER_W), "left")
+            self.right = self._cell(SeatBlock(1, style=style,
+                                              tile_w=self.OPP_TILE_W,
+                                              river_w=self.OPP_RIVER_W), "right")
             self.own = self._cell(SeatBlock(0, style=style, own=True,
-                                            tile_w=38, river_w=24,
+                                            tile_w=self.OWN_TILE_W,
+                                            river_w=self.OWN_RIVER_W,
                                             river_rows=3, hand_slots=14),
                                   "bottom")
             self.center = ui.column().classes("items-center gap-1").style(
@@ -575,10 +583,20 @@ class Board:
                     # suit.  Labelling them "dora" made reviewers think the
                     # indicator tile was the dora.
                     ui.label("dora indicator").classes("text-[11px] text-grey-5")
-                    self.dora = TileStrip(5, width=22, style=style,
+                    self.dora = TileStrip(5, width=self.DORA_TILE_W, style=style,
                                           classes="gap-[2px] flex-nowrap")
                 self.wall_label = ui.label("").classes(
                     "text-[11px] text-grey-5").style("white-space:nowrap")
+        # natural board size: published as CSS variables so the fit script can
+        # scale the board up on a large window and down on a small one
+        self.height = top_h * 2 + own_h + 2 * self.GRID_GAP
+        self.width = max(self.own.width,
+                         self.left.width + self.right.width
+                         + self.CENTER_W + 2 * self.GRID_GAP)
+
+    def fit_style(self) -> str:
+        """Inline style publishing the natural board size to the fit script."""
+        return f"--board-w:{self.width}px;--board-h:{self.height}px"
 
     def set_style(self, style: str) -> None:
         self.style = style
