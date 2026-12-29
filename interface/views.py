@@ -13,7 +13,7 @@ import math
 
 from nicegui import ui
 
-from .tiles import back_url, tile_url
+from .tiles import DEFAULT_STYLE, back_url, tile_url
 
 __all__ = [
     "TileStrip", "RiskStrip", "Meter", "tag", "pct", "money", "tile_height",
@@ -119,7 +119,7 @@ class TileStrip:
     yellow borders" bug.
     """
 
-    def __init__(self, slots: int, *, width: int = 26, style: str = "en",
+    def __init__(self, slots: int, *, width: int = 26, style: str = DEFAULT_STYLE,
                  classes: str = "gap-[2px] items-end flex-nowrap",
                  tooltip: bool = False, height: int | None = None,
                  align: str = "center", reserve: int | None = None,
@@ -438,7 +438,7 @@ class SeatBlock:
     #: gap between the concealed hand and the freshly drawn tile
     DRAWN_GAP = 14
 
-    def __init__(self, rel: int, *, style: str = "en", own: bool = False,
+    def __init__(self, rel: int, *, style: str = DEFAULT_STYLE, own: bool = False,
                  tile_w: int = 22, river_w: int = 17, river_cols: int = 9,
                  river_rows: int = 3, hand_slots: int = 13,
                  meld_slots: int = 12):
@@ -528,7 +528,7 @@ class Board:
     #: used to push the left/right seats around on nearly every step
     CENTER_W = 240
 
-    def __init__(self, style: str = "en"):
+    def __init__(self, style: str = DEFAULT_STYLE):
         self.style = style
         top_h = seat_height(22, 17, 3, False)
         own_h = seat_height(38, 24, 3, True)

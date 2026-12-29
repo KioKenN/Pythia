@@ -20,7 +20,7 @@ from nicegui import ui
 
 from .claims import same_claim
 from .scoring import match_actual_row
-from .tiles import tile_label, tile_long_label, tile_url
+from .tiles import DEFAULT_STYLE, tile_label, tile_long_label, tile_url
 from .views import Meter, REL_NAMES, money, pct, tag
 
 __all__ = ["DecisionPanel", "speed_text", "speed_cell"]
@@ -444,7 +444,7 @@ def _claim_kind_label(row: dict) -> str:
 class DecisionPanel:
     """Renders one step's decision analysis into a stable skeleton."""
 
-    def __init__(self, style: str = "en", *, on_select=None,
+    def __init__(self, style: str = DEFAULT_STYLE, *, on_select=None,
                  on_goto_step=None, on_claim=None):
         self.style = style
         self.on_select = on_select

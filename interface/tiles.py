@@ -1,8 +1,9 @@
 """Tile id <-> SVG asset mapping for the review interface.
 
-The bundled artwork is the 40-file ``en`` set (arabic numerals, latin honours)
-in ``interface/assets/tiles/en/``: 58x83 SVGs on a 29x41.5 viewBox, served
-statically so the app is self-contained.  Its licence and source are in
+Two 40-file artwork sets ship in ``interface/assets/tiles/``: ``ja`` (the
+traditional tiles, the default) and ``en`` (arabic numerals, latin honours).
+They are 58x83 SVGs on a 29x41.5 viewBox, served statically so the app is
+self-contained.  Their licence and source are in
 ``interface/assets/tiles/NOTICE.md``.
 
 Tile ids follow the rest of the project (``analysis.tiles``): ``0-26`` are
@@ -18,9 +19,14 @@ worker process can use it too.
 from __future__ import annotations
 
 __all__ = [
-    "tile_stem", "tile_url", "tile_label", "tile_long_label",
-    "seat_wind_label", "HONOR_LABELS",
+    "TILE_STYLES", "DEFAULT_STYLE", "tile_stem", "tile_url", "tile_label",
+    "tile_long_label", "seat_wind_label", "HONOR_LABELS",
 ]
+
+#: bundled artwork sets (``ja`` = clean traditional tiles, ``en`` = with
+#: arabic numerals / latin honours)
+TILE_STYLES = ("ja", "en")
+DEFAULT_STYLE = "ja"
 
 
 _SUITS = ("m", "p", "s")
@@ -48,12 +54,12 @@ def tile_stem(tile: int) -> str:
     raise ValueError(f"bad tile id {tile}")
 
 
-def tile_url(tile: int, style: str = "en") -> str:
+def tile_url(tile: int, style: str = DEFAULT_STYLE) -> str:
     """Static URL of one tile (served by ``app.add_static_files('/tiles')``)."""
     return f"/tiles/{style}/{tile_stem(tile)}.svg"
 
 
-def back_url(style: str = "en") -> str:
+def back_url(style: str = DEFAULT_STYLE) -> str:
     return f"/tiles/{style}/back.svg"
 
 

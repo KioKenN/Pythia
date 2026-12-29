@@ -39,6 +39,7 @@ from .panel import DecisionPanel
 from .quit import quit_button
 from .report import PerformanceReport
 from .rounds import round_header, step_facts
+from .tiles import DEFAULT_STYLE
 from .views import Board, REL_NAMES, risk_strip_visible
 
 __all__ = ["ReviewSession", "browser_for", "register_assets", "review_page",
@@ -289,7 +290,7 @@ class ReviewSession:
                  show_details: bool = False, show_names: bool = True,
                  analyse: bool = True, game_pos: int = 0, round_pos: int = 0,
                  step: int = 0, game_id: int | None = None,
-                 tile_style: str = "en"):
+                 tile_style: str = DEFAULT_STYLE):
         self.browser = browser
         # fixed settings of the review build: CPU, one analysis worker and one
         # claim worker (each is a JAX process, ~0.6 GiB RSS), claim pricing on
