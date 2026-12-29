@@ -40,7 +40,7 @@ vendored, and keep their upstream licences.
 | what | where | licence | notice |
 |---|---|---|---|
 | `mahjong` hand calculator 2.0.0 (commit `5167518`) | `vendor/mahjong/` | MIT | [`vendor/LICENSE-mahjong.txt`](../vendor/LICENSE-mahjong.txt) |
-| Tile artwork (40 SVGs, `en` set) | `interface/assets/tiles/en/` | Apache-2.0 | [`interface/assets/tiles/NOTICE.md`](../interface/assets/tiles/NOTICE.md) |
+| Tile artwork (80 SVGs, `ja` + `en` sets) | `interface/assets/tiles/ja/`, `interface/assets/tiles/en/` | Apache-2.0 | [`interface/assets/tiles/NOTICE.md`](../interface/assets/tiles/NOTICE.md) |
 | tenhou.net/6 + Tenhou XML converter | `analysis/tenhou.py`, `ingest/tenhou6.py` | Apache-2.0 | [`vendor/LICENSE-apache-2.0.txt`](../vendor/LICENSE-apache-2.0.txt) |
 | Mahjong Soul capture userscript | `userscript/download_logs.js` | MIT (derived), distributed with Pythia | notice embedded at the top of the file |
 | Model checkpoint, EV/kan/placement tables, config priors | `belief/results/`, `belief/config/` | AGPL-3.0-or-later, like the rest of Pythia | — |
@@ -52,9 +52,10 @@ once, as [`vendor/LICENSE-apache-2.0.txt`](../vendor/LICENSE-apache-2.0.txt).
 
 The SVGs are copied **unmodified** from **MahJax 0.1.6**
 (<https://github.com/nissymori/mahjax>), `docs/assets/tiles` and
-`mahjax/_src/assets/tiles`, Apache-2.0. Pythia ships only the `en` set (arabic
-numerals / latin honours) and none of MahJax’s code; the project’s integer tile
-encoding follows MahJax’s, documented in `analysis/tiles.py`.
+`mahjax/_src/assets/tiles`, Apache-2.0. Pythia ships both sets — the clean
+`ja` tiles (the default) and the `en` set with arabic numerals / latin honours
+(switched in the view settings) — and none of MahJax’s code; the project’s
+integer tile encoding follows MahJax’s, documented in `analysis/tiles.py`.
 
 ### tenhou.net/6 / Tenhou XML converter
 
