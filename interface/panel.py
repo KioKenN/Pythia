@@ -23,7 +23,7 @@ from .scoring import match_actual_row
 from .tiles import DEFAULT_STYLE, tile_label, tile_long_label, tile_url
 from .views import Meter, REL_NAMES, money, pct, tag
 
-__all__ = ["DecisionPanel", "speed_text", "speed_cell"]
+__all__ = ["DecisionPanel", "speed_text", "speed_cell", "safety_line"]
 
 #: every column is ``shrink-0``: the panel is a flex row, and without it the
 #: cells shrink by different amounts whenever a row's trailing badge group
@@ -158,6 +158,19 @@ def _reach_note(row: dict) -> str | None:
                    f"{pct(tr.get('implied'), 0)})"
                    if tr.get("measured") is not None else ""))
     return None
+
+
+def safety_line(sz: dict, show_details: bool = False) -> str:
+    """The opponents safety line; the raw / next-discard rates are detail."""
+    score = sz.get("score_used", sz.get("score"))
+    if score is None:
+        return "   safety score unavailable"
+    safe = int(sz.get("safe_copies") or 0)
+    txt = f"   safety {score:.0f} / 100 while folding  ·  safe copies {safe}"
+    if show_details:
+        txt += (f"  ·  raw {pct(sz.get('p_deal_in_raw'))}"
+                f"  ·  next discard {pct(sz.get('p_deal_next'), 2)}")
+    return txt
 
 
 def _live_note(row: dict) -> str | None:
@@ -1898,16 +1911,7 @@ class DecisionPanel:
                             ).classes("text-[11px] text-grey-5")
                 if sops:
                     sz = sops[z] if z < len(sops) else {}
-                    score = sz.get("score_used", sz.get("score"))
-                    raw = sz.get("p_deal_in_raw")
-                    nxt = sz.get("p_deal_next")
-                    safe = int(sz.get("safe_copies") or 0)
-                    txt = (f"   safety {score:.0f} / 100 while folding"
-                           f"  ·  raw {pct(raw)}"
-                           f"  ·  safe copies {safe}"
-                           f"  ·  next discard {pct(nxt, 2)}"
-                           if score is not None else
-                           "   safety score unavailable")
+                    txt = safety_line(sz, bool(s.get("show_details")))
                     with ui.row().classes(
                             "items-center gap-2 flex-nowrap pl-[58px]"):
                         ui.label(txt).classes("text-[10px] text-grey-6")
