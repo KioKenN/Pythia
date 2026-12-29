@@ -417,16 +417,16 @@ def seat_height(tile_w: int, river_w: int, river_rows: int = 3,
     """Reserved height (px) of one seat block -- see :class:`SeatBlock`.
 
     Mirrors the block's children exactly (title, hand, [risk strip], melds,
-    river grid, hint) plus the ``gap-1`` between them, so the reserved height
+    river grid) plus the ``gap-1`` between them, so the reserved height
     is the height the block actually needs.
     """
-    gap, title_h, hint_h, risk_h = 4, 18, 16, 4
+    gap, title_h, risk_h = 4, 18, 4
     hand_h = tile_height(tile_w)
     river_h = tile_height(river_w)
     parts = [title_h, hand_h]
     if own:
         parts.append(risk_h)
-    parts += [hand_h, river_rows * (river_h + 2), hint_h]
+    parts += [hand_h, river_rows * (river_h + 2)]
     return sum(parts) + gap * (len(parts) - 1)
 
 
@@ -440,7 +440,6 @@ class SeatBlock:
 
     TITLE_H = 18
     GAP = 4
-    HINT_H = 16
     #: default meld-strip capacity (4 sets x 3 tiles, a kakan adds one)
     MELD_SLOTS = 12
     #: gap between the concealed hand and the freshly drawn tile
@@ -493,9 +492,6 @@ class SeatBlock:
                                    style=style, height=self.river_box_h,
                                    align="flex-start",
                                    grid=(river_cols, 2, 2))
-            self.hint = ui.label("").classes("text-[11px] text-grey-5").style(
-                f"height:{self.HINT_H}px;line-height:{self.HINT_H}px;"
-                "white-space:nowrap")
 
 
     def set_style(self, style: str) -> None:
@@ -503,18 +499,16 @@ class SeatBlock:
         for strip in (self.hand, self.melds, self.river):
             strip.set_style(style)
 
-    def render(self, *, wind: str, score, riichi: bool, n_melds: int,
+    def render(self, *, wind: str, score, riichi: bool,
                tiles=None, backs: int = 0, drawn=None, melds=(),
                river=(), dim=(), danger=None, drawn_danger=None,
-               hint: str = "", player_name: str | None = None) -> None:
+               player_name: str | None = None) -> None:
         name = "you" if self.rel == 0 else REL_NAMES[self.rel]
         bits = ([str(player_name)] if player_name else []) + [
             wind, name, f"{int(score):,}" if score is not None else "–"]
         txt = "  ·  ".join(bits)
         if riichi:
             txt += "   RIICHI"
-        if n_melds:
-            txt += f"   {n_melds} meld" + ("s" if n_melds > 1 else "")
         self.title.set_text(txt)
         self.title.classes(
             replace="text-xs text-amber-300 font-medium" if riichi
@@ -525,7 +519,6 @@ class SeatBlock:
             self.hand.render(tiles, drawn=drawn, dim=dim)
         self.melds.render(list(melds) if melds else [])
         self.river.render_river(list(river) if river else [])
-        self.hint.set_text(hint)
         if self.risk is not None:
             if danger is None:
                 self.risk.hide()
@@ -537,8 +530,8 @@ class Board:
     """The four-seat table: opponents, own hand, dora and round facts."""
 
     #: fixed width of the middle column: the round/pot/dora/wall block grows
-    #: with the pot and the step number, and a *content-sized* middle column
-    #: used to push the left/right seats around on nearly every step
+    #: with the pot, and a *content-sized* middle column used to push the
+    #: left/right seats around on nearly every step
     CENTER_W = 240
 
     def __init__(self, style: str = DEFAULT_STYLE):
@@ -653,7 +646,6 @@ class Board:
                 score=header["scores_rel"][rel] if header else None,
                 riichi=bool(facts["riichi_accepted"][seat]
                             or facts["riichi_declared"][seat]),
-                n_melds=len(facts["melds"][seat]),
                 melds=[t for m in facts["melds"][seat] for t in m["tiles"]],
                 river=facts["rivers"][seat],
                 player_name=_pname(seat),
@@ -670,23 +662,19 @@ class Board:
             score=header["scores_rel"][0] if header else None,
             riichi=bool(facts["riichi_accepted"][observer]
                         or facts["riichi_declared"][observer]),
-            n_melds=len(facts["melds"][observer]),
             tiles=display, drawn=drawn,
             melds=[t for m in facts["melds"][observer] for t in m["tiles"]],
             river=facts["rivers"][observer],
             danger=danger_vals, drawn_danger=drawn_danger,
-            hint=("your discard" if facts.get("is_own_action") else
-                  "waiting" if facts.get("to_discard") is not None else ""),
             player_name=_pname(observer),
         )
         if header:
             self.round_label.set_text(
                 f"{header['label']}  ·  {header['honba']} honba")
-            bits = []
-            if header["kyotaku"]:
-                bits.append(f"{header['kyotaku'] * 1000:,} in the pot")
-            bits.append(f"step {facts['step'] + 1}")
-            self.sub_label.set_text("  ·  ".join(bits))
+            pot = (f"{header['kyotaku'] * 1000:,} in the pot"
+                   if header["kyotaku"] else "")
+            self.sub_label.set_text(pot)
+            self.sub_label.set_visibility(bool(pot))
         self.dora.render(facts["dora"])
         self.wall_label.set_text(
             f"wall {max(0, 70 - facts['live_draws'])} tiles left")
