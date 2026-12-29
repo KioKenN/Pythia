@@ -389,15 +389,17 @@ def ordered_candidates(ev: dict | None) -> list:
            and r.get("rank_score") is not None for r in rows):
         # the payload's ``rank`` is the served placement order (E[uma] with
         # the EV tie-break kept inside a 25-point tie band, see
-        # belief.report_own.placement_order); fall back to the score
-        if any(r.get("rank") is not None for r in rows):
+        # belief.report_own.placement_order); older payloads keep the
+        # rank_score order with ``rank`` as the tie-break
+        if any(r.get("ev_order") is not None for r in rows):
             return sorted(rows, key=lambda r: (
                 r.get("rank") is None,
                 int(r.get("rank") or 10 ** 9),
                 -(r.get("rank_score") or 0.0)))
         return sorted(rows, key=lambda r: (
             r.get("rank_score") is None,
-            -(r.get("rank_score") or 0.0)))
+            -(r.get("rank_score") or 0.0),
+            r.get("rank") if r.get("rank") is not None else 10 ** 9))
     if any(r.get("rank") is not None for r in rows):
         pick = min(rows, key=lambda r: int(r.get("rank") or 10 ** 9))
         rest = [r for r in rows if r is not pick]

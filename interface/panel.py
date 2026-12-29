@@ -565,14 +565,16 @@ class DecisionPanel:
         # first; fall back to the score only when the payload has no ranks.
         if any(str(r.get("rank_objective")) in ("placement", "blend")
                and r.get("rank_score") is not None for r in rows):
-            if any(r.get("rank") is not None for r in rows):
+            if any(r.get("ev_order") is not None for r in rows):
+                # new payload: ``rank`` is the placement served order
                 return sorted(rows, key=lambda r: (
                     r.get("rank") is None,
                     int(r.get("rank") or 10 ** 9),
                     -(r.get("rank_score") or 0.0)))
             return sorted(rows, key=lambda r: (
                 r.get("rank_score") is None,
-                -(r.get("rank_score") or 0.0)))
+                -(r.get("rank_score") or 0.0),
+                r.get("rank") if r.get("rank") is not None else 10 ** 9))
         # M12.2: ``bundle._ev_row`` carries the final rank (EV, then the
         # mechanical tile-logic tie-break).  Fall back to EV for old payloads.
         # M14: the served pick stays first (``rank == 1``); the alternatives
