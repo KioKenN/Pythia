@@ -9,17 +9,18 @@ swaps image sources on a step change, which is what keeps "next turn" instant.
 from __future__ import annotations
 
 from contextlib import nullcontext
-import math
 
 from nicegui import ui
 
 from .tiles import DEFAULT_STYLE, back_url, tile_url
 
 __all__ = [
-    "TileStrip", "RiskStrip", "Meter", "tag", "pct", "money", "tile_height",
-    "seat_height", "seat_for", "seat_name", "REL_NAMES",
-    "confirmed_tenpai_opponents", "risk_strip_visible",
+    "TileStrip", "EvStrip", "Meter", "tag", "pct", "money", "tile_height",
+    "seat_height", "seat_for", "seat_name", "REL_NAMES", "DISCARD_EDGE",
 ]
+
+#: outline of the hand tile the focused player actually discarded
+DISCARD_EDGE = "#65B8C2"
 
 REL_NAMES = ("you", "shimocha", "toimen", "kamicha")
 
@@ -158,7 +159,8 @@ class TileStrip:
             im.visible = False
 
     def _set(self, i: int, tile, *, gap: int = 0, dim: bool = False,
-             rot: bool = False, ghost: bool = False) -> None:
+             rot: bool = False, ghost: bool = False,
+             mark: bool = False) -> None:
         im = self.images[i]
         src = tile_url(tile, self.style) if tile >= 0 else back_url(self.style)
         style = _img_style(self.width)
@@ -173,6 +175,9 @@ class TileStrip:
             # upright layout box, so the row/cell advances normally and only the
             # artwork overlaps its neighbour (as a real sideways tile does)
             style += ";transform:rotate(90deg);z-index:2;position:relative"
+        if mark:
+            style += (f";outline:2px solid {DISCARD_EDGE};outline-offset:1px"
+                      ";z-index:3;position:relative")
         # only touch the client when something actually changed: a step change
         # usually keeps most of the board identical
         if self._sty[i] != style:
@@ -206,22 +211,29 @@ class TileStrip:
                       else 0, ghost=True)
 
     def render(self, tiles, *, drawn=None, dim=(), backs: int = 0,
-               drawn_gap: int = 14, max_gap_before: int = 0) -> None:
+               drawn_gap: int = 14, max_gap_before: int = 0,
+               mark=None) -> None:
         """Show ``tiles`` (ids), an optional ``drawn`` tile after a gap and
-        ``backs`` concealed tiles appended as tile backs."""
+        ``backs`` concealed tiles appended as tile backs.  ``mark`` is the
+        physical tile (or tiles) that carry the discard outline."""
         tiles = [int(t) for t in (tiles or [])]
         dim = set(int(t) for t in dim)
+        marks = set()
+        if mark is not None:
+            marks = ({int(m) for m in mark}
+                     if isinstance(mark, (list, tuple, set, frozenset))
+                     else {int(mark)})
         self.hide()
         i = 0
         for n, tile in enumerate(tiles):
             if i >= len(self.images):
                 break
             self._set(i, tile, gap=max_gap_before if n == 0 else 0,
-                      dim=tile in dim)
+                      dim=tile in dim, mark=tile in marks)
             i += 1
         if drawn is not None and i < len(self.images):
             self._set(i, int(drawn), gap=int(drawn_gap),
-                      dim=int(drawn) in dim)
+                      dim=int(drawn) in dim, mark=int(drawn) in marks)
             i += 1
         elif (self.drawn_slot and i < len(self.images)
               and i < (self.reserve or 0)):
@@ -256,35 +268,23 @@ class TileStrip:
 
 
 
-def confirmed_tenpai_opponents(danger: dict | None) -> list[int]:
-    """Opponent indices whose tenpai is rule-confirmed (riichi / 4 melds+tanki)."""
-    if not isinstance(danger, dict):
-        return []
-    sources = danger.get("tenpai_source") or []
-    return [z for z, s in enumerate(sources) if str(s).startswith("rule")]
-
-
-def risk_strip_visible(facts: dict | None, danger: dict | None) -> bool:
-    """The strip is shown only on the observer's own turn with rule tenpai.
-
-    Showing it while only the model suspects tenpai makes the colours read as
-    a warning before anyone is known to be tenpai; on own discard turns the
-    danger stack has no target-actor mask, so ``loss_any`` is exact here.
-    """
-    return bool((facts or {}).get("is_own_action")) and bool(
-        confirmed_tenpai_opponents(danger))
-
-
-class RiskStrip:
-    """Coloured danger bars aligned tile-for-tile under a hand.
+class EvStrip:
+    """Coloured EV bars aligned tile-for-tile under a hand.
 
     The bars use the hand's own geometry (tile width, 2 px gap, the same gap
-    before the drawn tile), so bar *i* sits exactly under tile *i*.
+    before the drawn tile), so bar *i* sits exactly under tile *i*.  The
+    colour is the M21.1 tier of that discard (``interface.scoring``): dark
+    green for the best discards, red for a blunder.
     """
 
     GAP = 2
-    #: zero risk is a readable darker green (transparent conveys nothing)
-    ZERO_COLOUR = "rgba(22, 101, 52, 0.85)"
+    #: tier -> bar colour (dark green best, red blunder)
+    TIER_COLOURS = {
+        "best": "rgba(22, 101, 52, 0.85)",
+        "reasonable": "rgba(74, 222, 128, 0.75)",
+        "poor": "rgba(251, 191, 36, 0.85)",
+        "blunder": "rgba(248, 113, 113, 0.9)",
+    }
 
     def __init__(self, slots: int, *, width: int = 26, height: int = 4,
                  drawn_gap: int = 14, reserve: int | None = None):
@@ -303,72 +303,33 @@ class RiskStrip:
                 for _ in range(int(slots))
             ]
 
-    @staticmethod
-    def colour(frac) -> str:
-        """Green -> amber -> red ramp for a normalised risk in [0, 1]."""
-        if frac is None:
+    @classmethod
+    def colour(cls, tier) -> str:
+        """Bar colour of a discard tier (transparent when unpriced)."""
+        if tier is None:
             return "transparent"
-        try:
-            fv = float(frac)
-        except (TypeError, ValueError):
-            return "transparent"
-        if not math.isfinite(fv):
-            return "transparent"
-        f = max(0.0, min(1.0, fv))
-        if f <= 0.0:
-            return RiskStrip.ZERO_COLOUR
-        if f < 0.5:
-            return f"rgba(74, 222, 128, {0.35 + 0.6 * f:.2f})"
-        if f < 0.8:
-            return f"rgba(251, 191, 36, {0.45 + 0.4 * f:.2f})"
-        return f"rgba(248, 113, 113, {0.55 + 0.4 * f:.2f})"
+        return cls.TIER_COLOURS.get(str(tier), "transparent")
 
-    @staticmethod
-    def fractions(values, *, drawn_value=None) -> tuple[list, float | None, float]:
-        """Normalise held and drawn losses by the hand maximum (including drawn)."""
-        def _num(v):
-            if v is None:
-                return None
-            try:
-                f = float(v)
-            except (TypeError, ValueError):
-                return None
-            return f if math.isfinite(f) else None
-
-        vals = [_num(v) for v in (values or [])]
-        dval = _num(drawn_value)
-        top = max([v for v in vals if v is not None]
-                  + ([dval] if dval is not None else []) + [0.0])
-
-        def frac(v):
-            if v is None:
-                return None
-            if top <= 0.0 or v <= 0.0:
-                return 0.0              # darker green
-            return v / top
-
-        return [frac(v) for v in vals], frac(dval), float(top)
-
-    def _style(self, i: int, frac, *, gap: int = 0) -> None:
+    def _style(self, i: int, tier, *, gap: int = 0) -> None:
         bar = self.bars[i]
         style = (f"width:{self.width}px;height:{self.height}px;"
-                 f"border-radius:2px;background:{self.colour(frac)}")
+                 f"border-radius:2px;background:{self.colour(tier)}")
         if gap:
             style += f";margin-left:{int(gap)}px"
         if self._sty[i] != style:
             bar.style(replace=style)      # never leave a stale margin behind
             self._sty[i] = style
 
-    def render(self, values, *, drawn_value=None) -> None:
-        fracs, drawn_frac, _top = self.fractions(values, drawn_value=drawn_value)
+    def render(self, tiers, *, drawn_tier=None) -> None:
+        tiers = list(tiers or [])
         for i, bar in enumerate(self.bars):
-            if i < len(fracs):
-                self._style(i, fracs[i])
+            if i < len(tiers):
+                self._style(i, tiers[i])
                 bar.visible = True
-            elif i == len(fracs):
+            elif i == len(tiers):
                 # the drawn slot keeps its gap whether or not a tile was drawn,
                 # so the bars stay under the hand when the hand grows/shrinks
-                self._style(i, drawn_frac, gap=self.drawn_gap)
+                self._style(i, drawn_tier, gap=self.drawn_gap)
                 bar.visible = True
             elif self.reserve and i < self.reserve:
                 self._style(i, None)
@@ -416,16 +377,16 @@ def seat_height(tile_w: int, river_w: int, river_rows: int = 3,
                 own: bool = False) -> int:
     """Reserved height (px) of one seat block -- see :class:`SeatBlock`.
 
-    Mirrors the block's children exactly (title, hand, [risk strip], melds,
+    Mirrors the block's children exactly (title, hand, [EV strip], melds,
     river grid) plus the ``gap-1`` between them, so the reserved height
     is the height the block actually needs.
     """
-    gap, title_h, risk_h = 4, 18, 4
+    gap, title_h, strip_h = 4, 18, 4
     hand_h = tile_height(tile_w)
     river_h = tile_height(river_w)
     parts = [title_h, hand_h]
     if own:
-        parts.append(risk_h)
+        parts.append(strip_h)
     parts += [hand_h, river_rows * (river_h + 2)]
     return sum(parts) + gap * (len(parts) - 1)
 
@@ -481,7 +442,7 @@ class SeatBlock:
                                   height=self.hand_h,
                                   reserve=self.hand_slots,
                                   drawn_slot=own)
-            self.risk = (RiskStrip(self.hand_slots, width=self.tile_w,
+            self.evbar = (EvStrip(self.hand_slots, width=self.tile_w,
                                   drawn_gap=self.DRAWN_GAP,
                                   reserve=self.hand_slots) if own else None)
             self.melds = TileStrip(meld_slots, width=self.tile_w,
@@ -501,8 +462,8 @@ class SeatBlock:
 
     def render(self, *, wind: str, score, riichi: bool,
                tiles=None, backs: int = 0, drawn=None, melds=(),
-               river=(), dim=(), danger=None, drawn_danger=None,
-               player_name: str | None = None) -> None:
+               river=(), dim=(), tiers=None, drawn_tier=None,
+               mark=None, player_name: str | None = None) -> None:
         name = "you" if self.rel == 0 else REL_NAMES[self.rel]
         bits = ([str(player_name)] if player_name else []) + [
             wind, name, f"{int(score):,}" if score is not None else "–"]
@@ -516,14 +477,14 @@ class SeatBlock:
         if tiles is None:
             self.hand.render([], backs=backs)
         else:
-            self.hand.render(tiles, drawn=drawn, dim=dim)
+            self.hand.render(tiles, drawn=drawn, dim=dim, mark=mark)
         self.melds.render(list(melds) if melds else [])
         self.river.render_river(list(river) if river else [])
-        if self.risk is not None:
-            if danger is None:
-                self.risk.hide()
+        if self.evbar is not None:
+            if tiers is None:
+                self.evbar.hide()
             else:
-                self.risk.render(danger, drawn_value=drawn_danger)
+                self.evbar.render(tiers, drawn_tier=drawn_tier)
 
 
 class Board:
@@ -613,8 +574,8 @@ class Board:
 
 
 
-    def render(self, facts: dict, header: dict, *, reveal=None,
-               loss_any=None, names=None) -> None:
+    def render(self, facts: dict, header: dict, *, reveal=None, names=None,
+               tiers=None, actual_tile=None) -> None:
         """Render one step.  ``reveal`` optionally supplies the true hands.
 
         The board is laid out **observer-relative** (you at the bottom), while
@@ -626,7 +587,10 @@ class Board:
 
         ``names`` is the log's four player names in absolute seat order; when
         given, each seat title carries the name before the wind
-        (``Aさん · East · toimen · 18,800``).
+        (``Aさん · East · toimen · 18,800``).  ``tiers`` maps a physical tile
+        id to its discard EV tier (``interface.scoring.ev_tile_tiers``) and is
+        drawn as the strip under the own hand; ``actual_tile`` is the tile the
+        observer actually discarded and carries the outline.
         """
         observer = int(facts.get("observer", 0))
         seat_names = list(names) if names else []
@@ -635,27 +599,20 @@ class Board:
             return (seat_name(seat_names[seat])
                     if 0 <= int(seat) < len(seat_names) else None)
 
-        def _k(t):
-            return t if t < 34 else {34: 4, 35: 13, 36: 22}[t]
-
         own = [int(t) for t in facts.get("own") or []]
         drawn = facts.get("drawn")
         display = list(own)
         if drawn is not None and int(drawn) in display:
             display.remove(int(drawn))      # the drawn tile is shown apart
-        danger_vals = None
-        drawn_danger = None
-        if loss_any is not None and own:
-            def _loss(t):
-                try:
-                    v = loss_any[_k(t)]
-                except (IndexError, KeyError, TypeError):
-                    return None
-                return None if v is None else float(v)
-
-            danger_vals = [_loss(t) for t in display]
-            if drawn is not None:
-                drawn_danger = _loss(int(drawn))
+        tier_vals = None
+        drawn_tier = None
+        mark = None
+        if facts.get("is_own_action") and own:
+            mark = actual_tile
+            if tiers:
+                tier_vals = [tiers.get(int(t)) for t in display]
+                if drawn is not None:
+                    drawn_tier = tiers.get(int(drawn))
 
         for rel, block in ((2, self.top), (3, self.left), (1, self.right)):
             seat = seat_for(rel, observer)
@@ -683,7 +640,7 @@ class Board:
             tiles=display, drawn=drawn,
             melds=[t for m in facts["melds"][observer] for t in m["tiles"]],
             river=facts["rivers"][observer],
-            danger=danger_vals, drawn_danger=drawn_danger,
+            tiers=tier_vals, drawn_tier=drawn_tier, mark=mark,
             player_name=_pname(observer),
         )
         if header:

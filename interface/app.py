@@ -40,7 +40,7 @@ from .quit import quit_button
 from .report import PerformanceReport
 from .rounds import round_header, step_facts
 from .tiles import DEFAULT_STYLE
-from .views import Board, REL_NAMES, risk_strip_visible
+from .views import Board, REL_NAMES
 
 __all__ = ["ReviewSession", "browser_for", "register_assets", "review_page",
            "STORE", "executor", "claim_executor", "shutdown_pool"]
@@ -1663,7 +1663,6 @@ class ReviewSession:
         bkey = Store.belief_key(key, self.reveal)
         step_b = self._bundle_step(bkey)
         danger = (step_b or {}).get("danger") or {}
-        loss_any = (danger.get("pay") or {}).get("loss_any")
         bundle = STORE.get_belief(bkey)
         reveal_step = None
         if self.reveal and bundle and bundle.get("reveal"):
@@ -1672,8 +1671,6 @@ class ReviewSession:
                 reveal_step = rows[self.step]
         facts = self.facts[self.step]
         is_current = bool(facts.get("is_own_action"))
-        if not risk_strip_visible(facts, danger):
-            loss_any = None
 
         def _fold(t):
             return int(t) if int(t) < 34 else {34: 4, 35: 13, 36: 22}[int(t)]
@@ -1703,8 +1700,10 @@ class ReviewSession:
                         panel_actual, panel_actual_tile = _fold(t), int(t)
         names = ((self.game_info or {}).get("names")
                  if self.show_names else None)
-        self.board.render(facts, self.header, reveal=reveal_step,
-                          loss_any=loss_any, names=names)
+        tiers = (SC.ev_tile_tiers(self._ev_step(key)) if is_current else None)
+        self.board.render(facts, self.header, reveal=reveal_step, names=names,
+                          tiers=tiers,
+                          actual_tile=(actual_tile if is_current else None))
         belief = dict((step_b or {}).get("belief") or {})
         belief["unseen34"] = self._unseen34()
         ev_state = "ready" if panel_ev else "pending"

@@ -37,6 +37,7 @@ __all__ = [
     "score_values", "fold_tile", "row_physical_id", "match_actual_row",
     "ordered_candidates",
     "select_actual_rows", "forced_riichi", "score_ev_decision", "is_blunder",
+    "ev_tile_tiers",
     "round_decision_records", "summarize_records", "canonical_action",
     "riichi_state", "score_declaration_decision", "score_defense_decision",
     "score_call_decision", "is_call_blunder", "claim_windows",
@@ -547,6 +548,49 @@ def score_ev_decision(ev: dict | None, target_tile, *,
         "ev_regret": float(max(0.0, ev_best - actual_ev)),
         "is_blunder": is_blunder(m),
     })
+    return out
+
+
+def ev_tile_tiers(ev: dict | None) -> dict[int, str]:
+    """Physical tile id -> M21.1 tier of that discard's best action.
+
+    Backs the board's EV strip under the own hand: the objective is the one
+    the panel ranks by (round-point EV, or E[uma] when the placement objective
+    drives the decision), riichi/dama rows collapse to the better action of
+    the physical tile, and a red five stays a distinct tile.
+    """
+    if not isinstance(ev, dict) or not ev.get("available"):
+        return {}
+    rows = [r for r in (ev.get("candidates") or []) if isinstance(r, dict)]
+    if not rows:
+        return {}
+    objective = _objective_of(ev, rows)
+    placement_obj = objective in ("placement", "blend")
+    unit = (_uma_unit((ev.get("placement_objective") or {}).get("uma"))
+            if placement_obj else 1.0)
+    values = _entry_values(rows, objective)
+    if not values:
+        return {}
+    if placement_obj:
+        flat_eps = FLAT_EPS / unit
+        st = ev_stats(values, flat_eps=flat_eps, unit=unit,
+                      ref_abs=max((abs(v) for v in _entry_evs(rows)),
+                                  default=None))
+    else:
+        flat_eps = FLAT_EPS
+        st = ev_stats(values)
+    best_per_tile: dict[int, float] = {}
+    for r in rows:
+        v = _row_objective_value(r, objective)
+        phys = row_physical_id(r)
+        if phys is None or not _finite(v):
+            continue
+        if float(v) > best_per_tile.get(phys, float("-inf")):
+            best_per_tile[phys] = float(v)
+    out = {}
+    for phys, v in best_per_tile.items():
+        tier = str(_score_from_stats(st, v, flat_eps=flat_eps)["tier"])
+        out[int(phys)] = "best" if tier in ("flat", "unscored") else tier
     return out
 
 
