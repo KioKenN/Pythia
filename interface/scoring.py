@@ -34,7 +34,8 @@ import numpy as np
 __all__ = [
     "FLAT_EPS", "NOISE_REL", "SCALE_REL", "BOTTOM_Q_MIN_N",
     "DEFENSE_EXCESS_PP_WARN", "CALL_BLUNDER_POINTS", "ev_stats",
-    "score_values", "fold_tile", "match_actual_row", "ordered_candidates",
+    "score_values", "fold_tile", "row_physical_id", "match_actual_row",
+    "ordered_candidates",
     "select_actual_rows", "forced_riichi", "score_ev_decision", "is_blunder",
     "round_decision_records", "summarize_records", "canonical_action",
     "riichi_state", "score_declaration_decision", "score_defense_decision",
@@ -231,22 +232,45 @@ def fold_tile(tile) -> int:
     return _RED_TO_TYPE.get(t, t)
 
 
-def match_actual_row(rows, tile, physical: int | None = None,
-                     mode: str | None = None) -> dict | None:
-    """Find the human's row in an EV candidate list (tile + action mode).
+_TYPE_TO_RED = {folded: red for red, folded in _RED_TO_TYPE.items()}
 
-    ``tile`` is the folded tile type the board reports; ``physical`` is the
-    actual tile id (red fives are 34/35/36).  ``mode`` selects the riichi or
-    dama action row when both exist for the same tile (M19).
+
+def row_physical_id(row: dict | None) -> int | None:
+    """Physical tile id of one candidate row (red five = 34/35/36).
+
+    ``display_tile`` is the physical id (a red row carries the red id, a black
+    row the folded type).  Older payloads may omit it; then ``tile`` +
+    ``is_red`` reconstructs the id.
     """
-    if tile is None and physical is None:
+    if not isinstance(row, dict):
         return None
-    phys = int(physical if physical is not None else tile)
-    folded = int(tile) if tile is not None else fold_tile(phys)
+    t = row.get("display_tile")
+    if t is not None:
+        try:
+            return int(t)
+        except (TypeError, ValueError):
+            return None
+    try:
+        base = int(row.get("tile"))
+    except (TypeError, ValueError):
+        return None
+    if bool(row.get("is_red")):
+        return int(_TYPE_TO_RED.get(base, base))
+    return base
+
+
+def _row_folded(row: dict | None) -> int | None:
+    if not isinstance(row, dict):
+        return None
+    try:
+        return int(row.get("tile"))
+    except (TypeError, ValueError):
+        return None
+
+
+def _match_row(rows, pred, mode: str | None) -> dict | None:
     for r in rows or []:
-        rt = int(r.get("display_tile", r.get("tile", -1)))
-        rf = int(r.get("tile", -1))
-        if rt != phys and rf != folded:
+        if not isinstance(r, dict) or not pred(r):
             continue
         if mode is not None:
             rm = (r.get("action")
@@ -255,6 +279,35 @@ def match_actual_row(rows, tile, physical: int | None = None,
                 continue
         return r
     return None
+
+
+def match_actual_row(rows, tile, physical: int | None = None,
+                     mode: str | None = None) -> dict | None:
+    """Find the human's row in an EV candidate list by physical tile identity.
+
+    ``tile`` is the folded tile type the board reports; ``physical`` is the
+    actual physical tile id (red fives are 34/35/36).  A red five and a plain
+    five are **different** discards with different EVs (aka dora), so the
+    match is on the physical id first: the old folded-type fallback let
+    whichever of the ``5m`` / ``5mr`` rows came first stand in for both.
+    ``mode`` selects the riichi or dama action row when both exist for the
+    same tile (M19).
+    """
+    if tile is None and physical is None:
+        return None
+    phys = int(physical) if physical is not None else None
+    folded = int(tile) if tile is not None else fold_tile(phys)
+    if phys is not None:
+        row = _match_row(rows, lambda r: row_physical_id(r) == phys, mode)
+        if row is not None:
+            return row
+    # no exact physical row (older payload / missing red option): fall back to
+    # the folded type, preferring the plain five over a red one
+    row = _match_row(rows, lambda r: _row_folded(r) == folded
+                     and not bool(r.get("is_red")), mode)
+    if row is not None:
+        return row
+    return _match_row(rows, lambda r: _row_folded(r) == folded, mode)
 
 
 def ordered_candidates(ev: dict | None) -> list:
@@ -672,8 +725,10 @@ def score_defense_decision(ev: dict | None, snap: dict | None, observer: int,
     if not cand:
         return {"available": False, "reason": "no immediate deal-now values"}
     if human is None or not _finite(_p(human)):
-        human = next((r for r in cand
-                      if int(r.get("tile", -1)) == folded), None)
+        human = (match_actual_row(cand, folded, physical=tile)
+                 or next((r for r in cand
+                          if int(r.get("tile", -1)) == folded
+                          and not bool(r.get("is_red"))), None))
     if human is None or not _finite(_p(human)):
         return {"available": False, "reason": "actual discard not in candidates"}
 

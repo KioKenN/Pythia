@@ -19,6 +19,7 @@ from __future__ import annotations
 from nicegui import ui
 
 from .claims import same_claim
+from .scoring import match_actual_row
 from .tiles import tile_label, tile_long_label, tile_url
 from .views import Meter, REL_NAMES, money, pct, tag
 
@@ -590,24 +591,17 @@ class DecisionPanel:
         """Row number of the physical tile (+action) in the ranked table.
 
         ``tile`` is the folded tile type the board reports; ``physical`` is the
-        actual tile id (red fives are 34/35/36).  ``mode`` selects the riichi
-        or dama action row when both exist for the same tile (M19).
+        actual physical tile id (red fives are 34/35/36); ``mode`` selects the
+        riichi or dama action row when both exist for the same tile (M19).
+        Matching goes through :func:`interface.scoring.match_actual_row`, so a
+        red five and a plain five are never confused (same rule as the report).
         """
-        if tile is None and physical is None:
+        row = match_actual_row(rows, tile, physical=physical, mode=mode)
+        if row is None:
             return None
-        phys = int(physical if physical is not None else tile)
-        folded = int(tile) if tile is not None else phys
         for i, r in enumerate(rows):
-            rt = int(r.get("display_tile", r.get("tile", -1)))
-            rf = int(r.get("tile", -1))
-            if rt != phys and rf != folded:
-                continue
-            if mode is not None:
-                rm = (r.get("action")
-                      or ("riichi" if r.get("riichi_action") else "dama"))
-                if str(rm) != str(mode):
-                    continue
-            return i + 1
+            if r is row:
+                return i + 1
         return None
 
     def render(self, state: dict) -> None:
