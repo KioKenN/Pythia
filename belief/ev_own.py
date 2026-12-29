@@ -404,7 +404,12 @@ DORA_TIE_EPS = 25.0
 #: a 2-shanten with 27 because the measured ``develop`` cell inverted them).
 #: The M12.3 fine table will replace this with a measured transition; keep the
 #: switch explicit so the A/B is honest.
-EV_EARLY_MECHANICAL = True
+#:
+#: M40: ``BELIEF_EARLY_MECHANICAL=0`` lets the measured EV order those early
+#: decisions as well (measured 2026-12-29: worse -- human top-1 36 W / 65 L on
+#: the deep tier, so the shipped default ``1`` keeps the mechanical order).
+EV_EARLY_MECHANICAL = (
+    os.environ.get("BELIEF_EARLY_MECHANICAL", "1") != "0")
 EV_EARLY_TURN_MAX = 6
 
 #: M24: what may send the **whole** candidate set to the early book order
@@ -851,11 +856,17 @@ def _develop_ukeire_bin(shanten, n, scheme=None) -> str | None:
     ``off`` / unknown returns ``None`` (the caller keeps the coarse bin).
     ``dev4`` is the scan's own ``_ukeire_fine`` split; ``dev3`` merges the
     two top bins; ``dev5`` merges only the sparse low bins per shanten.
+    ``dev6``/``dev7``/``dev8`` (M40) are the exact-count schemes: they keep
+    the ``dev5`` low bins and split the open-ended ``28+`` cell per shanten
+    (they need the scan's ``develop_raw`` table; see :func:`_rebin_develop_raw`).
     """
     sch = str(scheme if scheme is not None else EV_DEVELOP_SPLIT or "off")
     sch = sch.strip().lower()
     if sch in ("", "off", "0", "none") or n is None:
         return None
+    cuts = _raw_split_cuts(sch)
+    if cuts is not None:
+        return _ukeire_split_label(int(shanten), int(n), cuts)
     fine_bin = _ukeire_fine(n)
     if sch == "dev4":
         return fine_bin
@@ -927,6 +938,129 @@ def _rebin_speed_curve_fine(table: dict | None, scheme) -> dict:
         q = str(nk if nk is not None else key).split("|")
         dst = out.setdefault("|".join(q[:5]), [0] * len(cur))
         for i, x in enumerate(cur):
+            dst[i] += int(x)
+    return out
+
+
+#: M40: the **exact-count** acceptance schemes.  ``dev5`` (the shipped
+#: default) tops out at ``28+``; on the 1M calib+train cohort that one cell
+#: holds 36.9 % of all noten states (4.9 % of shanten 1, 30.1 % of shanten 2,
+#: 73.2 % of shanten 3, 88.4 % of shanten 4) with a median of 39 / 49 / 68
+#: live improving tiles inside it, so two discards with 30 vs 55 acceptance
+#: are the *same* DP state.  Each scheme below keeps the ``dev5`` low bins
+#: unchanged and partitions the ``>= 28`` region per shanten by the empirical
+#: quantiles of the measured distribution:
+#:
+#: * ``dev6`` -- tertiles (3 buckets) of ``28+`` per shanten;
+#: * ``dev7`` -- quartiles (4 buckets) of ``28+`` per shanten;
+#: * ``dev8`` -- the uniform control: ``28-35 / 36-47 / 48-63 / 64+``.
+#:
+#: They need the scan's ``develop_raw`` / ``speed_curve_raw`` tables (keyed by
+#: the exact acceptance count); on an asset without them ``from_aggregate``
+#: falls back to ``dev5`` so a raw scheme can never pair with an un-split fine
+#: table.  Measured on the untouched test split (8.05M noten states): the
+#: served ``P(down)`` Brier 0.14962 -> 0.14721 (dev6) / 0.14703 (dev7),
+#: log-loss 0.46509 -> 0.45956, so the default is left at ``dev5`` only
+#: because the decision lanes are flat (human top-1 33 W / 35 L on the deep
+#: tier) rather than a gate-clean win.
+_DEV6_CUTS = {
+    1: ((31, "28-31"), (35, "32-35"), (None, "36+")),
+    2: ((35, "28-35"), (44, "36-44"), (None, "45+")),
+    3: ((43, "28-43"), (55, "44-55"), (None, "56+")),
+    4: ((62, "28-62"), (74, "63-74"), (None, "75+")),
+    5: ((76, "28-76"), (87, "77-87"), (None, "88+")),
+    6: ((76, "28-76"), (87, "77-87"), (None, "88+")),
+}
+_DEV7_CUTS = {
+    1: ((30, "28-30"), (33, "31-33"), (36, "34-36"), (None, "37+")),
+    2: ((33, "28-33"), (39, "34-39"), (47, "40-47"), (None, "48+")),
+    3: ((40, "28-40"), (49, "41-49"), (59, "50-59"), (None, "60+")),
+    4: ((58, "28-58"), (68, "59-68"), (76, "69-76"), (None, "77+")),
+    5: ((71, "28-71"), (82, "72-82"), (89, "83-89"), (None, "90+")),
+    6: ((71, "28-71"), (82, "72-82"), (89, "83-89"), (None, "90+")),
+}
+_DEV8_CUTS = {sh: ((35, "28-35"), (47, "36-47"), (63, "48-63"),
+                   (None, "64+")) for sh in range(1, 7)}
+_RAW_SPLIT_CUTS = {"dev6": _DEV6_CUTS, "dev7": _DEV7_CUTS,
+                   "dev8": _DEV8_CUTS}
+
+
+def _raw_split_cuts(scheme):
+    """The per-shanten ``>= 28`` cut table of an M40 scheme (``None`` else)."""
+    return _RAW_SPLIT_CUTS.get(str(scheme or "").strip().lower())
+
+
+def _ukeire_split_label(shanten, n, cuts) -> str:
+    """M40: the acceptance label of an exact count under a raw scheme.
+
+    Below 28 the ``dev5`` low-bin merge is kept unchanged (it is the shipped
+    M26 default there, and those cells are not the problem); the cut table
+    only partitions the open-ended top bin, so no state is lost.
+    """
+    sh = int(shanten)
+    n = int(n)
+    if n < 28:
+        return _develop_ukeire_bin_dev5(sh, _ukeire_fine(n))
+    table = cuts.get(sh, cuts.get(max(cuts)))
+    for hi, label in table:
+        if hi is None or n <= hi:
+            return label
+    return table[-1][1]
+
+
+def _rebin_develop_raw(table: dict | None, scheme) -> dict:
+    """M40: sum ``develop_raw`` rows into a scheme's acceptance bins.
+
+    The raw table is keyed ``shanten|exact_ukeire|turn_bin|threat|mode`` and
+    carries the same 11 ``DV_COLS`` counts as ``develop_fine``, so this is a
+    maximum-likelihood re-bin of the measured counts (no new model): rebinning
+    onto ``_ukeire_fine`` reproduces ``develop_fine`` cell for cell.
+    """
+    cuts = _raw_split_cuts(scheme)
+    if not table or cuts is None:
+        return {}
+    out: dict[str, list[int]] = {}
+    for key, cur in table.items():
+        parts = str(key).split("|")
+        if len(parts) < 5:
+            continue
+        try:
+            sh = int(parts[0])
+            uk = int(parts[1])
+        except (TypeError, ValueError):
+            continue
+        nk = "|".join([str(sh), _ukeire_split_label(sh, uk, cuts)]
+                      + parts[2:5])
+        dst = out.setdefault(nk, [0] * len(cur))
+        for i, x in enumerate(cur):
+            dst[i] += int(x)
+    return out
+
+
+def _rebin_speed_curve_raw(table: dict | None, scheme) -> dict:
+    """M40: the 19-col first-reach curve of ``speed_curve_raw`` under a scheme.
+
+    Same key as ``develop_raw`` -> the 5-part ``shanten|ukeire|turn|threat|mode``
+    key of ``speed_curve_fine_split`` (there is no ``block_bin`` dimension in
+    the raw table: the split is the ukeire axis only).
+    """
+    cuts = _raw_split_cuts(scheme)
+    if not table or cuts is None:
+        return {}
+    out: dict[str, list[int]] = {}
+    for key, cur in table.items():
+        parts = str(key).split("|")
+        if len(parts) < 5 or len(cur) < 19:
+            continue
+        try:
+            sh = int(parts[0])
+            uk = int(parts[1])
+        except (TypeError, ValueError):
+            continue
+        nk = "|".join([str(sh), _ukeire_split_label(sh, uk, cuts)]
+                      + parts[2:5])
+        dst = out.setdefault(nk, [0] * 19)
+        for i, x in enumerate(cur[:19]):
             dst[i] += int(x)
     return out
 
@@ -1557,12 +1691,22 @@ class HazardModel:
         tc = _table_from_aggregate(agg, "tenpai_cycle", 9)
         dv = _table_from_aggregate(agg, "develop", 11)
         dv_fine = _table_from_aggregate(agg, "develop_fine", 11)
+        dv_raw = _table_from_aggregate(agg, "develop_raw", 11)
         # M25: ``dev3``/``dev5`` are coarser partitions of the measured fine
         # cells; summing the counts in memory is the refit (no new scan).
         split_scheme = str(
             develop_split if develop_split is not None else EV_DEVELOP_SPLIT
             or "off").strip().lower()
-        dv_fine = _rebin_develop_fine(dv_fine, split_scheme)
+        # M40: the exact-count schemes (``dev6``/``dev7``/``dev8``) partition
+        # the ``>= 28`` region out of the scan's ``develop_raw`` table.  An
+        # asset without it keeps the shipped ``dev5`` split, so a sub-28+ label
+        # can never be paired with an un-split fine table.
+        if _raw_split_cuts(split_scheme) is not None and not dv_raw:
+            split_scheme = "dev5" if dv_fine else "off"
+        if _raw_split_cuts(split_scheme) is not None:
+            dv_fine = _rebin_develop_raw(dv_raw, split_scheme)
+        else:
+            dv_fine = _rebin_develop_fine(dv_fine, split_scheme)
         dv_block = _table_from_aggregate(agg, "develop_block", 11)
         dv_yaku = _table_from_aggregate(agg, "develop_yaku", 11)
         fp = _table_from_aggregate(agg, "fold_policy", 6)
@@ -1604,11 +1748,20 @@ class HazardModel:
         for key, cur in (agg.get("speed_curve_fine") or {}).items():
             if len(str(key).split("|")) >= 6 and len(cur) >= 19:
                 sfin[str(key)] = [int(x) for x in cur[:19]]
+        sfraw = {}
+        for key, cur in (agg.get("speed_curve_raw") or {}).items():
+            if len(str(key).split("|")) >= 5 and len(cur) >= 19:
+                sfraw[str(key)] = [int(x) for x in cur[:19]]
         # M26: the same curve rebinned to the active develop split and pooled
         # over ``block_bin`` (the split is the ukeire dimension only).  Empty
-        # for ``off`` so the coarse path is byte-identical.
-        sfin_split = (_rebin_speed_curve_fine(sfin, split_scheme)
-                      if split_scheme not in ("", "off", "0", "none") else {})
+        # for ``off`` so the coarse path is byte-identical.  M40: an exact-count
+        # scheme takes its curve from ``speed_curve_raw`` at the same labels.
+        if split_scheme in ("", "off", "0", "none"):
+            sfin_split = {}
+        elif _raw_split_cuts(split_scheme) is not None:
+            sfin_split = _rebin_speed_curve_raw(sfraw, split_scheme)
+        else:
+            sfin_split = _rebin_speed_curve_fine(sfin, split_scheme)
         vcal, dora_marg, dora_mean, mean_honba = _value_calibration(agg)
         dnow = {}
         for key, cur in (agg.get("deal_now_joint") or {}).items():
