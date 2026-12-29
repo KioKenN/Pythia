@@ -1,9 +1,10 @@
 """Tile id <-> SVG asset mapping for the review interface.
 
-Two 40-file artwork sets ship in ``interface/assets/tiles/``: ``ja`` (the
-traditional tiles, the default) and ``en`` (arabic numerals, latin honours).
-They are 58x83 SVGs on a 29x41.5 viewBox, served statically so the app is
-self-contained.  Their licence and source are in
+Three 40-file artwork sets ship in ``interface/assets/tiles/``: ``color`` (the
+traditional tiles in colour, the default), ``ja`` (the same tiles in monochrome
+ink) and ``en`` (arabic numerals, latin honours).  ``color`` is 300x400,
+``ja``/``en`` are 58x83 (see :data:`TILE_RATIOS`), all served statically so the
+app is self-contained.  Their licences and sources are in
 ``interface/assets/tiles/NOTICE.md``.
 
 Tile ids follow the rest of the project (``analysis.tiles``): ``0-26`` are
@@ -19,14 +20,27 @@ worker process can use it too.
 from __future__ import annotations
 
 __all__ = [
-    "TILE_STYLES", "DEFAULT_STYLE", "tile_stem", "tile_url", "tile_label",
-    "tile_long_label", "seat_wind_label", "HONOR_LABELS",
+    "TILE_STYLES", "DEFAULT_STYLE", "TILE_RATIOS", "tile_ratio",
+    "tile_stem", "tile_url", "tile_label", "tile_long_label",
+    "seat_wind_label", "HONOR_LABELS",
 ]
 
-#: bundled artwork sets (``ja`` = clean traditional tiles, ``en`` = with
-#: arabic numerals / latin honours)
-TILE_STYLES = ("ja", "en")
-DEFAULT_STYLE = "ja"
+#: bundled artwork sets (``color`` = traditional tiles in colour, ``ja`` =
+#: monochrome traditional tiles, ``en`` = with arabic numerals / latin honours)
+TILE_STYLES = ("color", "ja", "en")
+DEFAULT_STYLE = "color"
+
+#: rendered height / width of one tile per set (the bundled SVGs' aspect ratio)
+TILE_RATIOS = {
+    "color": 400.0 / 300.0,
+    "ja": 83.0 / 58.0,
+    "en": 83.0 / 58.0,
+}
+
+
+def tile_ratio(style: str = DEFAULT_STYLE) -> float:
+    """Rendered height / width of the tiles of one artwork set."""
+    return float(TILE_RATIOS.get(str(style), TILE_RATIOS[DEFAULT_STYLE]))
 
 
 _SUITS = ("m", "p", "s")

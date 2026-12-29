@@ -1767,6 +1767,10 @@ class ReviewSession:
     # ------------------------------------------------------------------ #
     # page layout
     # ------------------------------------------------------------------ #
+    #: the board wrapper's own style; ``Board.fit_style`` adds the natural size
+    BOARD_FIT_STYLE = ("width:max-content;display:flex;"
+                       "justify-content:center")
+
     def _on_select(self, key) -> None:
         # M19: rows are (physical tile, action) keys ("13:dama"), so two rows
         # for the same tile remain distinguishable.
@@ -1875,12 +1879,14 @@ class ReviewSession:
                 "board (e.g. Player 1 · East · toimen · 18,800)").mark(
                     "names-switch")
             self.tiles_select = ui.select(
-                {"ja": "traditional (clean)",
+                {"color": "traditional (colour)",
+                 "ja": "traditional (monochrome)",
                  "en": "with number / letter hints"},
                 value=self.tile_style, label="tile artwork",
                 on_change=self._toggle_tiles).props(
                     "dense dark options-dense").classes("w-full").tooltip(
-                "the clean traditional tiles, or the set that adds arabic "
+                "the traditional tiles in colour (the default), the same "
+                "tiles in monochrome ink, or the set that adds arabic "
                 "numerals and latin honour letters for players who do not "
                 "read the tiles yet").mark("tiles-select")
         self.report = PerformanceReport(
@@ -1949,12 +1955,11 @@ class ReviewSession:
                         "min-height:0;flex:1 1 auto;overflow:hidden;"
                         "align-items:center;justify-content:center;"
                         "width:100%"):
-                    board_fit = ui.element("div").classes("board-fit").style(
-                        "width:max-content;display:flex;"
-                        "justify-content:center")
-                    with board_fit:
+                    self.board_fit = ui.element("div").classes(
+                        "board-fit").style(self.BOARD_FIT_STYLE)
+                    with self.board_fit:
                         self.board = Board(style=self.tile_style)
-                    board_fit.style(self.board.fit_style())
+                    self.board_fit.style(self.board.fit_style())
                 with ui.row().classes("items-center gap-2 flex-nowrap w-full "
                                       "px-1").style(
                         "height:36px;flex:0 0 36px;min-height:36px"):
@@ -2056,6 +2061,8 @@ class ReviewSession:
         self.tile_style = style
         self.board.set_style(style)
         self.panel.set_style(style)
+        self.board_fit.style(replace=self.BOARD_FIT_STYLE + ";"
+                             + self.board.fit_style())
         self._render()
 
     def _sync_round_menu(self) -> None:

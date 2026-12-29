@@ -12,7 +12,7 @@ from contextlib import nullcontext
 
 from nicegui import ui
 
-from .tiles import DEFAULT_STYLE, back_url, tile_url
+from .tiles import DEFAULT_STYLE, back_url, tile_ratio, tile_url
 
 __all__ = [
     "TileStrip", "EvStrip", "Meter", "tag", "pct", "money", "tile_height",
@@ -32,13 +32,14 @@ def seat_name(raw) -> str | None:
         return None
     return s if len(s) <= 12 else s[:11] + "…"
 
-#: the mahjax SVGs are 58x83 -> a tile is ~1.431x taller than it is wide
+#: fallback height / width of a tile (the 58x83 sets); every artwork set
+#: carries its own ratio in ``interface.tiles.TILE_RATIOS``
 TILE_RATIO = 83.0 / 58.0
 
 
-def tile_height(width: int) -> int:
+def tile_height(width: int, ratio: float = TILE_RATIO) -> int:
     """Rendered height (px) of a tile drawn ``width`` pixels wide."""
-    return int(round(int(width) * TILE_RATIO))
+    return int(round(int(width) * float(ratio)))
 
 
 def _img_style(width: int) -> str:
@@ -128,6 +129,7 @@ class TileStrip:
         self.width = int(width)
         self.height = int(height) if height is not None else None
         self.style = style
+        self.align = align
         self.tooltip = tooltip
         self.reserve = int(reserve) if reserve else None
         self.grid = grid                      # (cols, col_gap, row_gap)
@@ -136,9 +138,7 @@ class TileStrip:
         self._sty: list = [None] * int(slots)
         self.box = None
         if self.height is not None:
-            self.box = ui.element("div").style(
-                f"width:100%;height:{self.height}px;display:flex;"
-                f"align-items:{align};justify-content:center;overflow:visible")
+            self.box = ui.element("div").style(self._box_style())
         with (nullcontext() if self.box is None else self.box):
             self.row = ui.row().classes(classes)
             if self.grid is not None:
@@ -192,6 +192,17 @@ class TileStrip:
     def hide(self) -> None:
         for im in self.images:
             im.visible = False
+
+    def _box_style(self) -> str:
+        return (f"width:100%;height:{self.height}px;display:flex;"
+                f"align-items:{self.align};justify-content:center;"
+                "overflow:visible")
+
+    def set_height(self, height: int) -> None:
+        """Resize the fixed-height box (the artwork aspect changed)."""
+        self.height = int(height)
+        if self.box is not None:
+            self.box.style(replace=self._box_style())
 
     def set_style(self, style: str) -> None:
         """Switch the artwork set; the next ``render`` re-issues every source."""
@@ -374,7 +385,7 @@ class Meter:
 
 
 def seat_height(tile_w: int, river_w: int, river_rows: int = 3,
-                own: bool = False) -> int:
+                own: bool = False, ratio: float = TILE_RATIO) -> int:
     """Reserved height (px) of one seat block -- see :class:`SeatBlock`.
 
     Mirrors the block's children exactly (title, hand, [EV strip], melds,
@@ -382,8 +393,8 @@ def seat_height(tile_w: int, river_w: int, river_rows: int = 3,
     is the height the block actually needs.
     """
     gap, title_h, strip_h = 4, 18, 4
-    hand_h = tile_height(tile_w)
-    river_h = tile_height(river_w)
+    hand_h = tile_height(tile_w, ratio)
+    river_h = tile_height(river_w, ratio)
     parts = [title_h, hand_h]
     if own:
         parts.append(strip_h)
@@ -413,24 +424,17 @@ class SeatBlock:
         self.rel = int(rel)
         self.own = bool(own)
         self.style = style
+        self.ratio = tile_ratio(style)
         self.tile_w = int(tile_w)
         self.river_w = int(river_w)
         self.river_cols = int(river_cols)
         self.river_rows = int(river_rows)
         self.hand_slots = int(hand_slots)
-        self.hand_h = tile_height(self.tile_w)
-        self.river_h = tile_height(self.river_w)
-        self.river_box_h = river_rows * (self.river_h + 2)
-        # a fixed block width (the hand row) keeps every row centred on the
-        # same axis: no row can widen the block and shift its neighbours
-        self.width = (self.hand_slots * self.tile_w
-                      + 2 * (self.hand_slots - 1)
-                      + (self.DRAWN_GAP if own else 0))
-        self.height = seat_height(self.tile_w, self.river_w, river_rows, own)
+        self.area: str | None = None
+        self._metrics()
 
         self.wrap = ui.column().classes("items-center gap-1").style(
-            f"height:{self.height}px;width:{self.width}px;"
-            "justify-content:flex-start")
+            self.layout_style())
         with self.wrap:
             self.title = ui.label("").classes("text-xs text-grey-3").style(
                 f"height:{self.TITLE_H}px;line-height:{self.TITLE_H}px;"
@@ -455,10 +459,38 @@ class SeatBlock:
                                    grid=(river_cols, 2, 2))
 
 
+    def _metrics(self) -> None:
+        self.hand_h = tile_height(self.tile_w, self.ratio)
+        self.river_h = tile_height(self.river_w, self.ratio)
+        self.river_box_h = self.river_rows * (self.river_h + 2)
+        # a fixed block width (the hand row) keeps every row centred on the
+        # same axis: no row can widen the block and shift its neighbours
+        self.width = (self.hand_slots * self.tile_w
+                      + 2 * (self.hand_slots - 1)
+                      + (self.DRAWN_GAP if self.own else 0))
+        self.height = seat_height(self.tile_w, self.river_w, self.river_rows,
+                                  self.own, self.ratio)
+
+    def layout_style(self) -> str:
+        """Inline style of the block (its grid cell and fixed size)."""
+        area = f"grid-area:{self.area};" if self.area else ""
+        return (f"{area}height:{self.height}px;width:{self.width}px;"
+                "justify-content:flex-start")
+
     def set_style(self, style: str) -> None:
         self.style = style
         for strip in (self.hand, self.melds, self.river):
             strip.set_style(style)
+        ratio = tile_ratio(style)
+        if ratio == self.ratio:
+            return
+        # the artwork's aspect changed: the reserved heights and boxes follow
+        self.ratio = ratio
+        self._metrics()
+        self.hand.set_height(self.hand_h)
+        self.melds.set_height(self.hand_h)
+        self.river.set_height(self.river_box_h)
+        self.wrap.style(replace=self.layout_style())
 
     def render(self, *, wind: str, score, riichi: bool,
                tiles=None, backs: int = 0, drawn=None, melds=(),
@@ -501,17 +533,16 @@ class Board:
 
     def __init__(self, style: str = DEFAULT_STYLE):
         self.style = style
-        top_h = seat_height(self.OPP_TILE_W, self.OPP_RIVER_W, 3, False)
-        own_h = seat_height(self.OWN_TILE_W, self.OWN_RIVER_W, 3, True)
+        self.ratio = tile_ratio(style)
+        top_h = seat_height(self.OPP_TILE_W, self.OPP_RIVER_W, 3, False,
+                            self.ratio)
+        own_h = seat_height(self.OWN_TILE_W, self.OWN_RIVER_W, 3, True,
+                            self.ratio)
         # fixed grid rows and a fixed middle column: the board is a
         # constant-size card, so navigation never moves anything
-        grid = ui.element("div").style(
-            f"display:grid;width:100%;gap:{self.GRID_GAP}px;align-items:center;"
-            "justify-items:center;"
-            "grid-template-areas:'top top top' 'left center right' "
-            "'bottom bottom bottom';"
-            f"grid-template-columns:1fr {self.CENTER_W}px 1fr;"
-            f"grid-template-rows:{top_h}px {top_h}px {own_h}px")
+        self.grid = ui.element("div").style(
+            self._grid_style(top_h, top_h, own_h))
+        grid = self.grid
         with grid:
             # the blocks must be *created inside* the grid: NiceGUI attaches an
             # element to its creation context, so a block built earlier would
@@ -559,17 +590,33 @@ class Board:
         """Inline style publishing the natural board size to the fit script."""
         return f"--board-w:{self.width}px;--board-h:{self.height}px"
 
+    def _grid_style(self, top_h: int, left_h: int, own_h: int) -> str:
+        return (f"display:grid;width:100%;gap:{self.GRID_GAP}px;"
+                "align-items:center;justify-items:center;"
+                "grid-template-areas:'top top top' 'left center right' "
+                "'bottom bottom bottom';"
+                f"grid-template-columns:1fr {self.CENTER_W}px 1fr;"
+                f"grid-template-rows:{top_h}px {left_h}px {own_h}px")
+
     def set_style(self, style: str) -> None:
         self.style = style
         for block in (self.top, self.left, self.right, self.own):
             block.set_style(style)
         self.dora.set_style(style)
+        ratio = tile_ratio(style)
+        if ratio == self.ratio:
+            return
+        # the artwork's aspect changed: the grid rows and the published size
+        # follow the blocks' new heights
+        self.ratio = ratio
+        self.height = self.top.height * 2 + self.own.height + 2 * self.GRID_GAP
+        self.grid.style(replace=self._grid_style(
+            self.top.height, self.left.height, self.own.height))
 
     @staticmethod
     def _cell(block: SeatBlock, area: str) -> SeatBlock:
-        block.wrap.style(replace=f"grid-area:{area};height:{block.height}px;"
-                                 f"width:{block.width}px;"
-                                 "justify-content:flex-start")
+        block.area = area
+        block.wrap.style(replace=block.layout_style())
         return block
 
 
