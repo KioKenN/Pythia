@@ -40,22 +40,30 @@ vendored, and keep their upstream licences.
 | what | where | licence | notice |
 |---|---|---|---|
 | `mahjong` hand calculator 2.0.0 (commit `5167518`) | `vendor/mahjong/` | MIT | [`vendor/LICENSE-mahjong.txt`](../vendor/LICENSE-mahjong.txt) |
-| Tile artwork (80 SVGs, `ja` + `en` sets) | `interface/assets/tiles/ja/`, `interface/assets/tiles/en/` | Apache-2.0 | [`interface/assets/tiles/NOTICE.md`](../interface/assets/tiles/NOTICE.md) |
+| Tile artwork, colour set (39 SVGs, `color/`) | `interface/assets/tiles/color/` | CC BY 4.0 | [`interface/assets/tiles/NOTICE.md`](../interface/assets/tiles/NOTICE.md) |
+| Tile artwork, monochrome sets (80 SVGs, `ja/` + `en/`, plus `color/oya.svg`) | `interface/assets/tiles/ja/`, `interface/assets/tiles/en/` | Apache-2.0 | [`interface/assets/tiles/NOTICE.md`](../interface/assets/tiles/NOTICE.md) |
 | tenhou.net/6 + Tenhou XML converter | `analysis/tenhou.py`, `ingest/tenhou6.py` | Apache-2.0 | [`vendor/LICENSE-apache-2.0.txt`](../vendor/LICENSE-apache-2.0.txt) |
 | Mahjong Soul capture userscript | `userscript/download_logs.js` | MIT (derived), distributed with Pythia | notice embedded at the top of the file |
 | Model checkpoint, EV/kan/placement tables, config priors | `belief/results/`, `belief/config/` | AGPL-3.0-or-later, like the rest of Pythia | — |
 
-The Apache-2.0 licence text shared by the artwork and the converter is bundled
-once, as [`vendor/LICENSE-apache-2.0.txt`](../vendor/LICENSE-apache-2.0.txt).
+The Apache-2.0 licence text shared by the monochrome artwork and the converter
+is bundled once, as [`vendor/LICENSE-apache-2.0.txt`](../vendor/LICENSE-apache-2.0.txt);
+the colour artwork's licence is [`vendor/LICENSE-cc-by-4.0.txt`](../vendor/LICENSE-cc-by-4.0.txt).
 
 ### Tile artwork
 
-The SVGs are copied **unmodified** from **MahJax 0.1.6**
+Three sets ship, switched in the view settings.  The default `color` set (37
+tile faces + `back.svg` + `b.svg`) is copied **unmodified** from
+**riichi-mahjong-tiles** (<https://github.com/FluffyStuff/riichi-mahjong-tiles>)
+under **CC BY 4.0**; only the file names were mapped onto Pythia’s tile stems
+(`Man1` → `1m.svg`, `Ton` → `east.svg`, …), the artwork itself is untouched.
+The monochrome `ja` and the hint `en` sets — and `color/oya.svg`, the dealer
+marker — are copied **unmodified** from **MahJax 0.1.6**
 (<https://github.com/nissymori/mahjax>), `docs/assets/tiles` and
-`mahjax/_src/assets/tiles`, Apache-2.0. Pythia ships both sets — the clean
-`ja` tiles (the default) and the `en` set with arabic numerals / latin honours
-(switched in the view settings) — and none of MahJax’s code; the project’s
-integer tile encoding follows MahJax’s, documented in `analysis/tiles.py`.
+`mahjax/_src/assets/tiles`, Apache-2.0; no MahJax code is used, and the
+project’s integer tile encoding follows MahJax’s, documented in
+`analysis/tiles.py`.  The exact file mapping is in
+[`interface/assets/tiles/NOTICE.md`](../interface/assets/tiles/NOTICE.md).
 
 ### tenhou.net/6 / Tenhou XML converter
 
