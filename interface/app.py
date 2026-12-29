@@ -644,6 +644,13 @@ class ReviewSession:
             for lane in all_lane:
                 all_lane[lane].extend(lane_recs.get(lane) or [])
             all_lane["call"].extend(call_recs)
+            objective = "points"
+            for rec in list(discard_recs) + list(decl_recs) + list(call_recs):
+                obj = (rec.get("objective") if isinstance(rec, dict) else None)
+                if obj:
+                    objective = str(obj)
+                    if objective != "points":
+                        break
             has_steps = self.browser.has_steps(self.game_id, int(ri))
             status = payload["status"].get(pos)
             if status is None:
@@ -676,6 +683,7 @@ class ReviewSession:
                 "round_pos": int(pos), "round_index": int(ri),
                 "label": h["label"], "honba": h["honba"],
                 "status": status, "summary": summaries["discard"],
+                "objective": objective,
                 "statuses": {"discard": status,
                              "declaration": decl_status,
                              "safety": safety_status,
@@ -704,16 +712,22 @@ class ReviewSession:
                      "were scored.")
         lane_notes = {
             "discard": ("Discard lane: 100 = tool-best, 50 = lower-median "
-                        "candidate; flat decisions excluded."),
+                        "candidate; flat decisions excluded.  Rounds priced "
+                        "under the placement objective (last round / treat as "
+                        "last round) are scored on E[uma] (1 unit = 1000 "
+                        "points) and kept out of the round-point regret "
+                        "total."),
             "declaration": ("Declaration lane: dama / riichi / break-tenpai "
-                            "branch EV (round points); hit = actual action "
-                            "equals the points-optimal decision."),
+                            "branch EV (round points; E[uma] under placement); "
+                            "hit = actual action equals the recommended "
+                            "decision, the points-optimal decision in points "
+                            "rounds."),
             "call": ("Call lane: action EV over pass / chi / pon / daiminkan "
                      "/ ron (discard / ankan / kakan on own turns).  Claim "
                      "windows are priced on demand when this tab is opened; "
                      "analysis off only shows cached prices.  Blunder = "
                      "losing more than 750 round points across distinct EV "
-                     "outcomes."),
+                     "outcomes (0.75 E[uma] in a placement round)."),
             "safety": ("Safety: defence triggers when an opponent riichi; "
                        "p_deal_now = immediate all-opponent rate, safest = "
                        "candidate min; state safety score = 100 × P(no deal-in "

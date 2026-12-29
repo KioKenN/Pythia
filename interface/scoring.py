@@ -80,8 +80,14 @@ def _median_lower(values) -> float:
     return float(x[(len(x) - 1) // 2])
 
 
-def ev_stats(values, *, flat_eps: float = FLAT_EPS) -> dict:
-    """Candidate-set statistics, scoring scale and noise band (M21.1)."""
+def ev_stats(values, *, flat_eps: float = FLAT_EPS, ref_abs: float | None = None,
+             unit: float = 1.0) -> dict:
+    """Candidate-set statistics, scoring scale and noise band (M21.1).
+
+    ``ref_abs``/``unit`` keep the 25-point / 2 % / 5 % floors calibrated when
+    the scored values are not round points (the placement objective's E[uma]
+    is in ``unit``-point units, ``m10_uma.json`` ``unit = 1000``).
+    """
     vals = [float(v) for v in (values or []) if _finite(v)]
     n = len(vals)
     if n == 0:
@@ -100,9 +106,11 @@ def ev_stats(values, *, flat_eps: float = FLAT_EPS) -> dict:
     if scale_med <= float(flat_eps) + _EPS:
         # tied top: the stake is the table's range, not a few-point gap
         scale_med = 0.5 * spread
-    scale_eff = float(max(scale_med, SCALE_REL * abs(best),
+    ref = abs(best) if ref_abs is None else abs(float(ref_abs))
+    ref_unit = max(float(unit), _EPS)
+    scale_eff = float(max(scale_med, SCALE_REL * ref / ref_unit,
                           float(flat_eps), _EPS))
-    noise = float(max(float(flat_eps), NOISE_REL * abs(best)))
+    noise = float(max(float(flat_eps), NOISE_REL * ref / ref_unit))
     flat = bool(n <= 1 or spread <= float(flat_eps) + _EPS)
     return {"n": int(n), "best": best, "median": med, "med_lower": med_low,
             "q25": q25, "q75": q75, "worst": worst, "scale": scale,
@@ -215,10 +223,13 @@ def _score_from_stats(st: dict, actual, *, flat_eps: float = FLAT_EPS,
 
 def score_values(values, actual, *, flat_eps: float = FLAT_EPS,
                  served_rank: int | None = None,
-                 served_ev: float | None = None) -> dict:
+                 served_ev: float | None = None,
+                 ref_abs: float | None = None, unit: float = 1.0,
+                 rank: int | None = None) -> dict:
     """M21.1 score of one chosen candidate EV inside a candidate value list."""
-    st = ev_stats(values, flat_eps=flat_eps)
-    rank = _rank_of(values, actual)
+    st = ev_stats(values, flat_eps=flat_eps, ref_abs=ref_abs, unit=unit)
+    if rank is None:
+        rank = _rank_of(values, actual)
     return _score_from_stats(st, actual, flat_eps=flat_eps, rank=rank,
                              served_rank=served_rank, served_ev=served_ev)
 
@@ -230,6 +241,67 @@ def fold_tile(tile) -> int:
     """Red five id (34/35/36) -> folded tile type; other ids unchanged."""
     t = int(tile)
     return _RED_TO_TYPE.get(t, t)
+
+
+def _row_objective_value(row, objective: str):
+    """The value a row is ranked and scored by under ``objective``.
+
+    ``points`` -> round-point EV; ``placement`` -> E[uma] (``rank_score`` when
+    the payload carries it, else the row's placement block, else the EV)*;
+    ``blend`` -> ``E[uma] + lambda * EV/1000`` (``rank_score`` carries it).
+    """
+    if not isinstance(row, dict):
+        return None
+    obj = str(objective or "points")
+    if obj in ("placement", "blend"):
+        s = _f(row.get("rank_score"))
+        if s is not None:
+            return s
+        p = row.get("placement") or {}
+        if isinstance(p, dict) and p.get("available") \
+                and _finite(p.get("e_uma")):
+            e = float(p["e_uma"])
+            if obj == "blend":
+                e += float(row.get("ev") or 0.0) / 1000.0
+            return e
+        return None
+    return _f(row.get("ev"))
+
+
+def _objective_of(block, rows=None) -> str:
+    """The objective a block was ranked by (row ``rank_objective`` first)."""
+    rows = rows if rows is not None else ((block or {}).get("candidates") or [])
+    objs = {str(r.get("rank_objective")) for r in (rows or [])
+            if isinstance(r, dict) and r.get("rank_objective")}
+    if len(objs) == 1:
+        return next(iter(objs))
+    po = (block or {}).get("placement_objective") or {}
+    used = po.get("objective_used")
+    if used:
+        return str(used)
+    for r in rows or []:
+        if isinstance(r, dict) and r.get("rank_objective"):
+            return str(r["rank_objective"])
+    return "points"
+
+
+def _uma_unit(uma) -> float:
+    """Points per placement unit (``m10_uma.json``: 1000 by default)."""
+    try:
+        u = float((uma or {}).get("unit") or 1000.0)
+    except (TypeError, ValueError, AttributeError):
+        u = 1000.0
+    return u if u > 0 else 1000.0
+
+
+def _entry_evs(rows) -> list[float]:
+    return [float(r["ev"]) for r in (rows or [])
+            if isinstance(r, dict) and _finite(r.get("ev"))]
+
+
+def _entry_values(rows, objective: str) -> list[float]:
+    vals = [_row_objective_value(r, objective) for r in (rows or [])]
+    return [float(v) for v in vals if _finite(v)]
 
 
 _TYPE_TO_RED = {folded: red for red, folded in _RED_TO_TYPE.items()}
@@ -315,10 +387,17 @@ def ordered_candidates(ev: dict | None) -> list:
     rows = list((ev or {}).get("candidates") or [])
     if any(str(r.get("rank_objective")) in ("placement", "blend")
            and r.get("rank_score") is not None for r in rows):
+        # the payload's ``rank`` is the served placement order (E[uma] with
+        # the EV tie-break kept inside a 25-point tie band, see
+        # belief.report_own.placement_order); fall back to the score
+        if any(r.get("rank") is not None for r in rows):
+            return sorted(rows, key=lambda r: (
+                r.get("rank") is None,
+                int(r.get("rank") or 10 ** 9),
+                -(r.get("rank_score") or 0.0)))
         return sorted(rows, key=lambda r: (
             r.get("rank_score") is None,
-            -(r.get("rank_score") or 0.0),
-            r.get("rank") if r.get("rank") is not None else 10 ** 9))
+            -(r.get("rank_score") or 0.0)))
     if any(r.get("rank") is not None for r in rows):
         pick = min(rows, key=lambda r: int(r.get("rank") or 10 ** 9))
         rest = [r for r in rows if r is not pick]
@@ -410,7 +489,9 @@ def score_ev_decision(ev: dict | None, target_tile, *,
     if row is None or not _finite(row.get("ev")):
         return {"available": False,
                 "reason": "actual discard not in candidates"}
-    values = [float(r["ev"]) for r in rows if _finite(r.get("ev"))]
+    objective = _objective_of(ev, rows)
+    placement_obj = objective in ("placement", "blend")
+    ev_values = _entry_evs(rows)
     actual_ev = float(row["ev"])
     ordered = ordered_candidates({"candidates": rows})
     served_rank = None
@@ -418,11 +499,36 @@ def score_ev_decision(ev: dict | None, target_tile, *,
         if rr is row:
             served_rank = j + 1
             break
-    if served_rank is None:
-        served_rank = _rank_of(values, actual_ev)
-    served_ev = _f(ordered[0].get("ev")) if ordered else None
-    m = score_values(values, actual_ev, served_rank=served_rank,
-                     served_ev=served_ev)
+    if placement_obj:
+        # the last round is scored in the objective the panel served: E[uma].
+        # The M21.1 floors stay point-calibrated through ``unit``.
+        unit = _uma_unit((ev.get("placement_objective") or {}).get("uma"))
+        flat_eps = FLAT_EPS / unit
+        values = _entry_values(rows, objective)
+        actual_value = _row_objective_value(row, objective)
+        if not values or not _finite(actual_value):
+            return {"available": False,
+                    "reason": "actual discard not priced under placement"}
+        if served_rank is None:
+            served_rank = _rank_of(values, actual_value)
+        served_value = (_row_objective_value(ordered[0], objective)
+                        if ordered else None)
+        row_rank = _f(row.get("rank"))
+        m = score_values(values, actual_value, flat_eps=flat_eps,
+                         served_rank=served_rank, served_ev=served_value,
+                         ref_abs=max((abs(v) for v in ev_values), default=None),
+                         unit=unit,
+                         rank=(int(row_rank) if row_rank else None))
+    else:
+        unit = 1.0
+        values = ev_values
+        actual_value = actual_ev
+        if served_rank is None:
+            served_rank = _rank_of(values, actual_ev)
+        served_ev = _f(ordered[0].get("ev")) if ordered else None
+        m = score_values(values, actual_ev, served_rank=served_rank,
+                         served_ev=served_ev)
+    ev_best = max(ev_values) if ev_values else actual_ev
     out = dict(m)
     out.update({
         "available": True,
@@ -432,6 +538,11 @@ def score_ev_decision(ev: dict | None, target_tile, *,
         "action": row.get("action")
         or ("riichi" if row.get("riichi_action") else "dama"),
         "ev": actual_ev,
+        "value": float(actual_value),
+        "objective": objective,
+        "regret_unit": ("uma" if placement_obj else "round_points"),
+        "unit": float(unit),
+        "ev_regret": float(max(0.0, ev_best - actual_ev)),
         "is_blunder": is_blunder(m),
     })
     return out
@@ -442,9 +553,12 @@ def is_blunder(score: dict | None) -> bool:
 
     Not flat, regret above the noise band, and either the M21 ``blunder`` tier
     (norm > 1, score < 50) or the actual row in the bottom quartile of at
-    least three candidates (EV rank or displayed/served rank).
+    least three candidates (EV rank or displayed/served rank).  A decision
+    that matches the tool's own served pick is never a blunder.
     """
     if not isinstance(score, dict) or not score.get("available", True):
+        return False
+    if int(score.get("served_rank") or 0) == 1:
         return False
     if score.get("flat") or not score.get("material"):
         return False
@@ -501,16 +615,26 @@ def summarize_records(records: list) -> dict:
     if not recs:
         return {"n": 0, "n_scored": 0, "n_flat": 0, "score_mean": None,
                 "score_median": None, "regret_mean": None,
-                "regret_total": None, "top1": None, "bottom_q": None,
+                "regret_total": None, "uma_regret_mean": None,
+                "uma_regret_total": None, "n_placement": 0,
+                "top1": None, "bottom_q": None,
                 "flagged_n": 0, "flagged_share": None,
                 "tier_counts": {k: 0 for k in TIER_NAMES},
                 "tier_share": {k: None for k in TIER_NAMES}}
     nonflat = [r for r in recs if not bool(r.get("flat"))]
+
+    def _uma(r):
+        return str(r.get("regret_unit") or "round_points") == "uma"
+
     scores = [float(r["score"]) for r in nonflat if _finite(r.get("score"))]
     regrets = [float(r["regret"]) for r in nonflat
-               if _finite(r.get("regret"))]
+               if not _uma(r) and _finite(r.get("regret"))]
     all_regrets = [float(r["regret"]) for r in recs
-                   if _finite(r.get("regret"))]
+                   if not _uma(r) and _finite(r.get("regret"))]
+    uma_regrets = [float(r["regret"]) for r in nonflat
+                   if _uma(r) and _finite(r.get("regret"))]
+    all_uma = [float(r["regret"]) for r in recs
+               if _uma(r) and _finite(r.get("regret"))]
     ranks = [int(r["rank"]) for r in recs
              if _finite(r.get("rank")) and int(r.get("rank") or 0) > 0]
     tier = Counter(str(r.get("tier") or "unscored") for r in recs)
@@ -523,6 +647,9 @@ def summarize_records(records: list) -> dict:
         "score_median": _median(scores),
         "regret_mean": _mean(regrets),
         "regret_total": (float(sum(all_regrets)) if all_regrets else None),
+        "uma_regret_mean": _mean(uma_regrets),
+        "uma_regret_total": (float(sum(all_uma)) if all_uma else None),
+        "n_placement": int(sum(1 for r in recs if _uma(r))),
         "top1": _share([k == 1 for k in ranks]),
         "bottom_q": _share([bool(r.get("bottom_q")) for r in recs]),
         "flagged_n": int(sum(1 for x in flags if x)),
@@ -606,13 +733,33 @@ def _row_evs(rows) -> list:
             if isinstance(r, dict) and _finite(r.get("ev"))]
 
 
+def _declaration_recommended(call: dict, branches: dict, objective: str,
+                             tie_tol: float):
+    """The tool's declaration recommendation (its own action when present)."""
+    act = call.get("action")
+    if act:
+        return str(act)
+    scored = {k: _row_objective_value(b, objective)
+              for k, b in branches.items()}
+    scored = {k: float(v) for k, v in scored.items() if _finite(v)}
+    if not scored:
+        return None
+    order = sorted(scored.items(), key=lambda kv: -kv[1])
+    rec = order[0][0]
+    if len(order) > 1 and order[0][1] - order[1][1] <= float(tie_tol):
+        rec = "tie"
+    return rec
+
+
 def score_declaration_decision(ev: dict | None, target_tile) -> dict:
     """Score the human's dama / riichi / break-tenpai action (M21 declaration).
 
-    The action score compares the priced branch EVs (dama / riichi / break,
-    round points); the tile sub-score compares the discards inside the branch
-    actually taken.  Actual action: pending reach = ``riichi``; otherwise the
-    human's tile keeps tenpai -> ``dama``, else ``break``.
+    The action score compares the priced branch values (round points, or
+    E[uma] when the block was ranked by the placement objective -- the last
+    round is scored in the objective the panel served); the tile sub-score
+    compares the discards inside the branch actually taken.  Actual action:
+    pending reach = ``riichi``; otherwise the human's tile keeps tenpai ->
+    ``dama``, else ``break``.
     """
     if not isinstance(ev, dict) or not ev.get("available"):
         return {"available": False,
@@ -651,21 +798,61 @@ def score_declaration_decision(ev: dict | None, target_tile) -> dict:
     if actual_ev is None:
         return {"available": False,
                 "reason": "actual declaration branch not priced"}
-    values = [float(b["ev"]) for b in branches.values()]
-    recommended = _points_recommended(branches)
+    objective = str(call.get("rank_objective") or _objective_of(ev) or "points")
+    placement_obj = objective in ("placement", "blend")
+    uma = (((call.get("placement") or {}).get("uma"))
+           or ((ev.get("placement_objective") or {}).get("uma")))
+    unit = _uma_unit(uma) if placement_obj else 1.0
+    flat_eps = FLAT_EPS / unit if placement_obj else FLAT_EPS
+    tie_tol = 0.05 if placement_obj else 1.0
+    bvals = {k: _row_objective_value(b, objective)
+             for k, b in branches.items()}
+    bvals = {k: float(v) for k, v in bvals.items() if _finite(v)}
+    if placement_obj and len(bvals) < 2:
+        # a partially priced placement block falls back to its EV prices
+        objective = "points"
+        placement_obj = False
+        unit = 1.0
+        flat_eps = FLAT_EPS
+        tie_tol = 1.0
+        bvals = {k: float(b["ev"]) for k, b in branches.items()
+                 if _finite(b.get("ev"))}
+    if len(bvals) < 2:
+        return {"available": False,
+                "reason": "fewer than two priced declaration branches"}
+    actual_value = bvals.get(actual_action)
+    if actual_value is None:
+        actual_value = _row_objective_value(branch, objective)
+    if actual_value is None and placement_obj and row is not None:
+        actual_value = _row_objective_value(row, objective)
+    if actual_value is None:
+        actual_value = actual_ev
+    values = list(bvals.values())
+    recommended = _declaration_recommended(call, branches, objective, tie_tol)
     aa = canonical_action(actual_action)
     rr = canonical_action(recommended)
     best = max(values)
     hit = bool(aa is not None and rr is not None and aa == rr)
-    if rr == "tie" and abs(float(actual_ev) - best) <= 1.0 + _EPS:
+    if rr == "tie" and abs(float(actual_value) - best) <= tie_tol + _EPS:
         hit = True
-    m = score_values(values, actual_ev)
+    served_rank = 1 if hit else _rank_of(values, actual_value)
+    branch_evs = [float(b["ev"]) for b in branches.values()
+                  if _finite(b.get("ev"))]
+    m = score_values(values, actual_value, flat_eps=flat_eps,
+                     served_rank=served_rank, served_ev=best,
+                     ref_abs=max((abs(v) for v in branch_evs), default=None),
+                     unit=unit,
+                     rank=(served_rank if placement_obj else None))
     out = dict(m)
     out.update({
         "available": True, "lane": "declaration",
         "actual_action": aa, "recommended": recommended,
         "hit": bool(hit),
         "branch_evs": {k: float(v["ev"]) for k, v in branches.items()},
+        "objective": objective,
+        "regret_unit": ("uma" if placement_obj else "round_points"),
+        "unit": float(unit),
+        "value": float(actual_value),
         "tile": row.get("tile") if row is not None else folded,
         "display_tile": (row.get("display_tile", row.get("tile"))
                          if row is not None else tile),
@@ -679,10 +866,19 @@ def score_declaration_decision(ev: dict | None, target_tile) -> dict:
         tile_rows = [r for r in base if bool(r.get("tenpai"))]
     else:
         tile_rows = [r for r in base if not bool(r.get("tenpai"))]
-    tvals = _row_evs(tile_rows)
-    tile_ev = _f(row.get("ev")) if row is not None else None
-    if tvals and tile_ev is not None:
-        tm = score_values(tvals, tile_ev)
+    if placement_obj:
+        tvals = _entry_values(tile_rows, objective)
+        tile_val = (_row_objective_value(row, objective)
+                    if row is not None else None)
+        tile_ref = max((abs(float(r["ev"])) for r in tile_rows
+                        if _finite(r.get("ev"))), default=None)
+    else:
+        tvals = _row_evs(tile_rows)
+        tile_val = _f(row.get("ev")) if row is not None else None
+        tile_ref = None
+    if tvals and tile_val is not None:
+        tm = score_values(tvals, tile_val, flat_eps=flat_eps,
+                          ref_abs=tile_ref, unit=unit)
         for k in ("flat", "regret", "norm", "score", "tier", "rank",
                   "bottom_q", "binary_disagreement", "material"):
             out["tile_" + k] = tm.get(k)
@@ -782,31 +978,66 @@ def score_call_decision(result: dict | None, window: dict | None = None) -> dict
                 "reason": (res or {}).get("reason")
                 if isinstance(res, dict) else "claim not priced"}
     actual = result.get("actual") or {}
+    objective = str(res.get("objective_used") or result.get("objective_used")
+                    or "points")
+    placement_obj = objective in ("placement", "blend")
+    uma = (((res.get("placement") or {}).get("uma"))
+           or ((result.get("placement") or {}).get("uma")))
+    unit = _uma_unit(uma) if placement_obj else 1.0
     rows = [r for r in (res.get("candidates") or [])
             if isinstance(r, dict) and _finite(r.get("ev"))]
-    raw_values = [float(r["ev"]) for r in rows]
-    values = _distinct_ev_values(raw_values)
+    if placement_obj:
+        raw_values = _entry_values(rows, objective)
+        if len(raw_values) < 2:
+            objective = "points"
+            placement_obj = False
+            unit = 1.0
+            raw_values = [float(r["ev"]) for r in rows]
+    else:
+        raw_values = [float(r["ev"]) for r in rows]
+    flat_eps = FLAT_EPS / unit if placement_obj else FLAT_EPS
+    values = _distinct_ev_values(raw_values,
+                                 tol=(1.0 / unit if placement_obj else 1.0))
     if not values:
         return {"available": False, "reason": "no priced action candidates"}
     actual_action = str(actual.get("action") or
                         ("pass" if kind == "claim" else "discard"))
     actual_ev = _f(actual.get("ev"))
-    if actual_ev is None and isinstance(actual.get("row"), dict):
-        actual_ev = _f(actual["row"].get("ev"))
+    actual_row = actual.get("row") if isinstance(actual.get("row"), dict) \
+        else None
+    if actual_ev is None and actual_row is not None:
+        actual_ev = _f(actual_row.get("ev"))
     if actual_ev is None:
         return {"available": False, "reason": "actual action not priced"}
+    actual_value = None
+    if placement_obj:
+        actual_value = _row_objective_value(actual_row, objective)
+        if actual_value is None:
+            actual_value = _f(actual.get("rank_score"))
+    if actual_value is None:
+        actual_value = actual_ev
     recommended = res.get("action")
     aa = canonical_action(actual_action)
     rr = canonical_action(recommended)
     best = max(values)
+    tie_tol = 1e-9 if placement_obj else 1.0
     hit = bool(aa is not None and rr is not None and aa == rr)
-    if rr == "tie" and abs(float(actual_ev) - best) <= 1.0 + _EPS:
+    if rr == "tie" and abs(float(actual_value) - best) <= tie_tol + _EPS:
         hit = True
-    srank = actual.get("rank")
     deduped = len(values) < len(raw_values)
-    served_rank = (_rank_of(values, actual_ev) if deduped
-                   else (int(srank) if _finite(srank) else None))
-    m = score_values(values, actual_ev, served_rank=served_rank)
+    srank = actual.get("rank")
+    served_rank = 1 if hit else None
+    if served_rank is None:
+        if deduped or placement_obj or not _finite(srank):
+            served_rank = _rank_of(values, actual_value)
+        else:
+            served_rank = int(srank)
+    ev_values = [float(r["ev"]) for r in rows]
+    m = score_values(values, actual_value, flat_eps=flat_eps,
+                     served_rank=served_rank, served_ev=best,
+                     ref_abs=max((abs(v) for v in ev_values), default=None),
+                     unit=unit,
+                     rank=(served_rank if placement_obj else None))
     w = window or {}
     out = dict(m)
     out.update({
@@ -819,6 +1050,10 @@ def score_call_decision(result: dict | None, window: dict | None = None) -> dict
         "target_tile": w.get("tile"),
         "tile_name": w.get("tile_name"),
         "ev": float(actual_ev),
+        "value": float(actual_value),
+        "objective": objective,
+        "regret_unit": ("uma" if placement_obj else "round_points"),
+        "unit": float(unit),
         "tile": actual.get("tile"),
         "name": actual.get("tile_name"),
     })
@@ -833,19 +1068,23 @@ def is_call_blunder(score: dict | None) -> bool:
     cannot flag a binary claim: the worse of two candidates is ``poor``
     (norm = 1).  Most call decisions are binary, so the call lane adds: not
     flat, material, actual is not the best and the EV regret exceeds
-    :data:`CALL_BLUNDER_POINTS` round points.  The 3+ candidate M21.3 rule
-    stays in force.
+    :data:`CALL_BLUNDER_POINTS` round points (converted through the score's
+    ``unit`` when the block was priced under the placement objective).  The
+    3+ candidate M21.3 rule stays in force; the served pick is never flagged.
     """
     if not isinstance(score, dict) or not score.get("available", True):
         return False
     if is_blunder(score):
         return True
+    if int(score.get("served_rank") or 0) == 1:
+        return False
     if score.get("flat") or not score.get("material"):
         return False
     n = int(score.get("n") or 0)
     regret = _f(score.get("regret"))
-    return bool(n <= 2 and regret is not None
-                and regret > CALL_BLUNDER_POINTS + _EPS)
+    unit = _f(score.get("unit")) or 1.0
+    limit = float(CALL_BLUNDER_POINTS) / max(unit, _EPS)
+    return bool(n <= 2 and regret is not None and regret > limit + _EPS)
 
 
 # --------------------------------------------------------------------------- #
@@ -1006,17 +1245,27 @@ def _base_lane_summary(recs: list) -> dict:
     if not recs:
         return {"n": 0, "n_scored": 0, "n_flat": 0, "score_mean": None,
                 "score_median": None, "regret_mean": None,
-                "regret_total": None, "top1": None, "bottom_q": None,
+                "regret_total": None, "uma_regret_mean": None,
+                "uma_regret_total": None, "n_placement": 0,
+                "top1": None, "bottom_q": None,
                 "flagged_n": 0, "flagged_share": None,
                 "tier_counts": {k: 0 for k in TIER_NAMES},
                 "tier_share": {k: None for k in TIER_NAMES}}
     nonflat = [r for r in recs if not bool(r.get("flat"))]
+
+    def _uma(r):
+        return str(r.get("regret_unit") or "round_points") == "uma"
+
     scores = [float(r["score"]) for r in nonflat
               if _finite(r.get("score"))]
     regrets = [float(r["regret"]) for r in nonflat
-               if _finite(r.get("regret"))]
+               if not _uma(r) and _finite(r.get("regret"))]
     all_regrets = [float(r["regret"]) for r in recs
-                   if _finite(r.get("regret"))]
+                   if not _uma(r) and _finite(r.get("regret"))]
+    uma_regrets = [float(r["regret"]) for r in nonflat
+                   if _uma(r) and _finite(r.get("regret"))]
+    all_uma = [float(r["regret"]) for r in recs
+               if _uma(r) and _finite(r.get("regret"))]
     ranks = [int(r["rank"]) for r in recs
              if _finite(r.get("rank")) and int(r.get("rank") or 0) > 0]
     tier = Counter(str(r.get("tier") or "unscored") for r in recs)
@@ -1029,6 +1278,9 @@ def _base_lane_summary(recs: list) -> dict:
         "score_median": _median(scores),
         "regret_mean": _mean(regrets),
         "regret_total": (float(sum(all_regrets)) if all_regrets else None),
+        "uma_regret_mean": _mean(uma_regrets),
+        "uma_regret_total": (float(sum(all_uma)) if all_uma else None),
+        "n_placement": int(sum(1 for r in recs if _uma(r))),
         "top1": _share([k == 1 for k in ranks]),
         "bottom_q": _share([bool(r.get("bottom_q")) for r in recs]),
         "flagged_n": int(sum(1 for x in flags if x)),

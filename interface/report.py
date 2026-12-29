@@ -78,6 +78,19 @@ def _round_status_label(status: str) -> str:
                                        str(status or "–"))
 
 
+def _objective_label(objective) -> str:
+    return "E[uma]" if str(objective or "") in ("placement", "blend") \
+        else "points"
+
+
+def _placement_regret_line(s: dict) -> str:
+    if s.get("uma_regret_total") is None:
+        return ""
+    return (f"placement regret (E[uma], 1 = 1000 pts) total "
+            f"{_fmt_score(s.get('uma_regret_total'))}  ·  mean "
+            f"{_fmt_score(s.get('uma_regret_mean'))}")
+
+
 def _row_decisions(row: dict, lane: str = "discard") -> str:
     s = ((row.get("summaries") or {}).get(lane)
          if lane != "discard" else row.get("summary")) or {}
@@ -135,9 +148,9 @@ def _overall_cards(summary: dict) -> list[dict]:
          "value": f"{int(s.get('n_scored') or 0)}/{int(s.get('n') or 0)}",
          "sub": f"scored · flat {int(s.get('n_flat') or 0)}"},
         {"label": "EV regret", "value": _fmt_money(s.get("regret_mean")),
-         "sub": "mean round points difference"},
+         "sub": "mean round points difference (points rounds)"},
         {"label": "top-1", "value": _fmt_pct(s.get("top1"), 1),
-         "sub": "actual = EV best"},
+         "sub": "actual = served order #1"},
         {"label": "bottom quartile",
          "value": _fmt_pct(s.get("bottom_q"), 1),
          "sub": "rank in bottom 25 % (≥3 candidates)"},
@@ -157,7 +170,7 @@ def _declaration_cards(s: dict) -> list[dict]:
          "value": f"{int(s.get('n_scored') or 0)}/{int(s.get('n') or 0)}",
          "sub": f"scored · flat {int(s.get('n_flat') or 0)}"},
         {"label": "EV regret", "value": _fmt_money(s.get("regret_mean")),
-         "sub": "mean round points difference"},
+         "sub": "mean round points difference (points rounds)"},
         {"label": "action hit", "value": _fmt_pct(s.get("hit"), 1),
          "sub": f"actual = tool action ({int(s.get('hit_n') or 0)} scored)"},
         {"label": "blunder tier",
@@ -175,7 +188,7 @@ def _call_cards(s: dict) -> list[dict]:
          "value": f"{int(s.get('n_scored') or 0)}/{int(s.get('n') or 0)}",
          "sub": f"scored · flat {int(s.get('n_flat') or 0)}"},
         {"label": "EV regret", "value": _fmt_money(s.get("regret_mean")),
-         "sub": "mean round points difference"},
+         "sub": "mean round points difference (points rounds)"},
         {"label": "action hit", "value": _fmt_pct(s.get("hit"), 1),
          "sub": f"actual = tool action ({int(s.get('hit_n') or 0)} scored)"},
         {"label": "binary share", "value": _fmt_pct(s.get("binary_share"), 1),
@@ -406,6 +419,9 @@ class PerformanceReport:
                 f"EV regret total {_fmt_money(s.get('regret_total'))} "
                 f"round points  ·  mean {_fmt_money(s.get('regret_mean'))} "
                 f"(scored decisions)").classes("text-[10px] text-grey-5")
+            pl = _placement_regret_line(s)
+            if pl:
+                ui.label(pl).classes("text-[10px] text-grey-5")
         self._render_round_table("discard")
 
     def _render_declaration(self) -> None:
@@ -426,6 +442,9 @@ class PerformanceReport:
                 f"EV regret total {_fmt_money(s.get('regret_total'))} "
                 f"round points  ·  action hit {_fmt_pct(s.get('hit'), 1)}"
             ).classes("text-[10px] text-grey-5")
+            pl = _placement_regret_line(s)
+            if pl:
+                ui.label(pl).classes("text-[10px] text-grey-5")
         self._render_round_table("declaration")
 
     def _render_call(self) -> None:
@@ -453,6 +472,9 @@ class PerformanceReport:
                 f"EV regret total {_fmt_money(s.get('regret_total'))} "
                 f"round points  ·  action hit {_fmt_pct(s.get('hit'), 1)}"
             ).classes("text-[10px] text-grey-5")
+            pl = _placement_regret_line(s)
+            if pl:
+                ui.label(pl).classes("text-[10px] text-grey-5")
         self._render_round_table("call")
 
     def _render_safety(self) -> None:
@@ -495,6 +517,8 @@ class PerformanceReport:
              lambda r, i, s: str(int(r.get("honba") or 0))),
             ("status", "w-[112px] text-[10px] text-grey-4",
              lambda r, i, s: _round_status_label(_row_status(r, lane))),
+            ("obj", "w-[52px] text-[10px] text-grey-4",
+             lambda r, i, s: _objective_label(r.get("objective"))),
             ("decisions", "w-[144px] text-[10px] text-grey-3",
              lambda r, i, s: _row_decisions(r, lane)),
         ]
