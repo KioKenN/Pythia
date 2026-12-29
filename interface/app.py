@@ -1788,10 +1788,11 @@ class ReviewSession:
         info = self._round_summary_info(round_index)
         if not info:
             return ""
-        label, deltas = info
+        _label, deltas = info
         o = int(self.observer)
-        who = f"; you {deltas[o]:+,}" if 0 <= o < len(deltas) else ""
-        return f"ends: {label}{who}"
+        if not 0 <= o < len(deltas):
+            return ""
+        return f"ends: you {deltas[o]:+,}"
 
     def _game_label(self) -> str:
         g = self.game_info or {}
