@@ -133,8 +133,9 @@ FIT_SCRIPT = """
       el.style.zoom = '';
       var availH = host.clientHeight - 2;
       var availW = host.clientWidth - 2;
-      var natH = el.getBoundingClientRect().height;
       var cs = getComputedStyle(el);
+      var natH = (el.getBoundingClientRect().height
+                  || parseFloat(cs.getPropertyValue('--board-h')) || 0);
       var natW = parseFloat(cs.getPropertyValue('--board-w')) || 0;
       var scales = [];
       if (availH > 60 && natH > 0) scales.push(availH / natH);
@@ -1950,7 +1951,8 @@ class ReviewSession:
                         "align-items:center;justify-content:center;"
                         "width:100%"):
                     board_fit = ui.element("div").classes("board-fit").style(
-                        "width:100%;display:flex;justify-content:center")
+                        "width:max-content;display:flex;"
+                        "justify-content:center")
                     with board_fit:
                         self.board = Board(style=self.tile_style)
                     board_fit.style(self.board.fit_style())
