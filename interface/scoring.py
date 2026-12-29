@@ -35,7 +35,7 @@ __all__ = [
     "FLAT_EPS", "NOISE_REL", "SCALE_REL", "BOTTOM_Q_MIN_N",
     "DEFENSE_EXCESS_PP_WARN", "CALL_BLUNDER_POINTS", "ev_stats",
     "score_values", "fold_tile", "match_actual_row", "ordered_candidates",
-    "select_actual_rows", "score_ev_decision", "is_blunder",
+    "select_actual_rows", "forced_riichi", "score_ev_decision", "is_blunder",
     "round_decision_records", "summarize_records", "canonical_action",
     "riichi_state", "score_declaration_decision", "score_defense_decision",
     "score_call_decision", "is_call_blunder", "claim_windows",
@@ -298,17 +298,47 @@ def select_actual_rows(ev: dict | None, actual_mode: str | None) -> list:
     return cands
 
 
-def score_ev_decision(ev: dict | None, target_tile) -> dict:
+def forced_riichi(ev: dict | None, snap: dict | None = None) -> bool:
+    """True when the discard is a forced post-acceptance riichi tsumogiri.
+
+    After riichi is accepted only the drawn tile may be discarded.  The EV
+    block still prices every concealed discard (the panel keeps showing the
+    EV), but the review report must not score that move: there is no choice
+    to grade.  A *pending* reach declaration (declared, not yet accepted) is
+    a real decision and stays scoreable -- ``own_hand_block`` strips the
+    pending reach, so its block carries ``riichi_now=False`` and the
+    snapshot's ``riichi_accepted`` is still false for that actor.
+    """
+    if isinstance(ev, dict) and bool(ev.get("riichi_now")):
+        return True
+    if not isinstance(snap, dict):
+        return False
+    actor = snap.get("target_actor")
+    if actor is None:
+        return False
+    try:
+        acc = list(snap.get("riichi_accepted") or [False] * 4)
+        return bool(acc[int(actor)])
+    except (TypeError, ValueError, IndexError):
+        return False
+
+
+def score_ev_decision(ev: dict | None, target_tile, *,
+                      snap: dict | None = None) -> dict:
     """Score the human's actual discard from one ``bundle._ev_block`` payload.
 
     Returns a JSON-safe dict with the M21.1 fields plus the matched tile/action
     and ``is_blunder``.  ``available=False`` when the step has no scoreable
-    discard decision.
+    discard decision, including a forced post-riichi discard (see
+    :func:`forced_riichi`); pass the pre-discard ``snap`` so the guard can
+    read the accepted-riichi rule state.
     """
     if not isinstance(ev, dict) or not ev.get("available"):
         return {"available": False,
                 "reason": (ev or {}).get("reason")
                 if isinstance(ev, dict) else "no EV block"}
+    if forced_riichi(ev, snap):
+        return {"available": False, "reason": "forced riichi discard"}
     if target_tile is None or int(target_tile) < 0:
         return {"available": False, "reason": "no actual discard tile"}
     tile = int(target_tile)
@@ -384,7 +414,7 @@ def round_decision_records(ev_map: dict | None, snaps: list,
             continue
         snap = snaps[i] if 0 <= i < len(snaps) else {}
         target = snap.get("target_tile")
-        res = score_ev_decision(block, target)
+        res = score_ev_decision(block, target, snap=snap)
         if not res.get("available"):
             continue
         rec = dict(res)

@@ -1116,7 +1116,7 @@ class ReviewSession:
             if not isinstance(block, dict):
                 continue
             target = (snaps[i] or {}).get("target_tile")
-            res = SC.score_ev_decision(block, target)
+            res = SC.score_ev_decision(block, target, snap=snaps[i])
             if res.get("available") and res.get("is_blunder"):
                 return int(i)
             dres = SC.score_declaration_decision(block, target)
@@ -1210,7 +1210,8 @@ class ReviewSession:
                              if isinstance(ev_map, dict) else None)
                     if isinstance(block, dict):
                         target = (snaps[i] or {}).get("target_tile")
-                        res = SC.score_ev_decision(block, target)
+                        res = SC.score_ev_decision(block, target,
+                                                   snap=snaps[i])
                         if res.get("available") and res.get("is_blunder"):
                             self._jump_to_blunder(pos, i)
                             return
