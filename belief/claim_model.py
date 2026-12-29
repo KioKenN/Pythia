@@ -1198,19 +1198,26 @@ def decide_claim(snap: dict, view: dict, M, observer: int, hazard_model,
         objective_used = "points"
         scored = [(row, float(row["ev"])) for row in rows
                   if row.get("ev") is not None]
-    if OPEN_ACCEPT_ON and objective_used == "points":
+    for row, s in scored:
+        row["rank_objective"] = objective_used
+        row["rank_score"] = float(s)
+    if OPEN_ACCEPT_ON:
         # Ch.7: when the EVs are close, prefer the call that keeps the most
         # open acceptance (chi x2 / pon x4).  Weight 1.0 point per live-access
         # unit is a tie-break, not a replacement for the measured open EV.
+        # Under placement the score is E[uma], so the point bonus is converted
+        # through the uma unit.
+        unit = 1000.0 if objective_used in ("placement", "blend") else 1.0
         adj = []
         for row, s in scored:
             oa = row.get("open_acceptance") or {}
             bonus = (float(OPEN_ACCEPT_WEIGHT) * float(oa.get("score") or 0)
+                     / unit
                      if row.get("kind") in ("chi", "pon", "daiminkan")
                      else 0.0)
             adj.append((row, float(s) + bonus))
         scored = adj
-    scored.sort(key=lambda x: -x[1])
+    scored.sort(key=lambda x: (-x[1], -float(x[0].get("ev") or 0.0)))
     best, best_score = scored[0]
     margin = (best_score - scored[1][1]) if len(scored) > 1 else None
     eps = 1e-9 if objective_used in ("placement", "blend") else 1.0
@@ -1459,7 +1466,10 @@ def decide_kan(snap: dict, view: dict, M, observer: int, hazard_model, *,
         objective_used = "points"
         scored = [(row, float(row["ev"])) for row in rows
                   if row.get("ev") is not None]
-    scored.sort(key=lambda x: -x[1])
+    for row, s in scored:
+        row["rank_objective"] = objective_used
+        row["rank_score"] = float(s)
+    scored.sort(key=lambda x: (-x[1], -float(x[0].get("ev") or 0.0)))
     best, best_score = scored[0]
     margin = (best_score - scored[1][1]) if len(scored) > 1 else None
     eps = 1e-9 if objective_used in ("placement", "blend") else 1.0

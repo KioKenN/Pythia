@@ -38,7 +38,8 @@ import numpy as np
 from . import classical, defense, ev_own
 from .report import tile_name
 
-__all__ = ["own_hand_block", "fold_resources", "riichi_dama_compare"]
+__all__ = ["own_hand_block", "fold_resources", "riichi_dama_compare",
+           "placement_band", "placement_order"]
 
 
 def _f(x):
@@ -155,6 +156,72 @@ def _placement_score(row: dict | None, objective_used: str,
             s += lam * float(row.get("ev") or 0.0) / 1000.0
         return s
     return float(row["ev"])
+
+
+def placement_band(uma: dict | None = None) -> float:
+    """The 25-point EV tie band expressed in the placement score's unit."""
+    unit = float((uma or {}).get("unit") or 1000.0)
+    return float(ev_own.EV_TIE_EPS) / max(unit, 1.0)
+
+
+def placement_order(rows: list, band: float | None = None) -> list:
+    """Order rows by the placement score, keeping the EV tie-break in a band.
+
+    ``evaluate_discards`` already applies the M12 EV-band tie-break (shape /
+    mechanical / riichi key) and stores it as each row's served ``rank``.
+    Sorting the placement score naively threw that order away: two EV-tied
+    rows could swap on an E[uma] difference of a thousandth.  E[uma] stays
+    the primary key; inside a placement tie band (the same 25-point width,
+    converted through the uma unit) the EV served order decides.  Rows with
+    no served rank (appended riichi action rows) fall back to their EV rank.
+    """
+    band = float(placement_band() if band is None else band)
+
+    def _score(r):
+        s = r.get("rank_score")
+        return None if s is None else float(s)
+
+    def _ev_order(r):
+        for key in ("ev_order", "rank", "ev_rank"):
+            v = r.get(key)
+            if v is not None:
+                return int(v)
+        return 10 ** 9
+
+    ordered = sorted(rows, key=lambda r: (
+        _score(r) is None,
+        -(_score(r) if _score(r) is not None else 0.0),
+        _ev_order(r)))
+    out = []
+    i = 0
+    n = len(ordered)
+    while i < n:
+        top = _score(ordered[i])
+        j = i + 1
+        if top is not None:
+            while (j < n and _score(ordered[j]) is not None
+                   and abs(top - _score(ordered[j])) <= band):
+                j += 1
+        group = ordered[i:j]
+        if len(group) > 1:
+            group = sorted(group, key=lambda r: (
+                _ev_order(r), int(r.get("ev_rank") or 10 ** 9)))
+        out.extend(group)
+        i = j
+    return out
+
+
+def _set_placement_pick(rows: list) -> None:
+    """Mark the placement pick and keep the EV pick it displaced visible."""
+    if not rows:
+        return
+    pick = next((r for r in rows if r.get("ev_order") == 1), None)
+    top = rows[0]
+    if pick is not None and pick is not top:
+        top["selected_by"] = "placement"
+        top["placement_ev_pick"] = {
+            "tile": pick.get("tile"), "name": pick.get("name"),
+            "is_red": bool(pick.get("is_red"))}
 
 
 def _first_reach_summary(o: dict, turn: int) -> dict | None:
@@ -510,13 +577,14 @@ def own_hand_block(snap: dict, view: dict, M, observer: int, model, *,
         r["rank_objective"] = rank_objective
         r["rank_score"] = _placement_score(r, rank_objective, pctx["uma"])
     if placement_active:
-        # stable: an E[uma] tie keeps the EV (and its mechanical) order
-        rows.sort(key=lambda r: (
-            1 if r.get("rank_score") is None else 0,
-            -(r.get("rank_score") or 0.0),
-            r.get("ev_rank") if r.get("ev_rank") is not None else 10 ** 9))
+        # E[uma] orders the rows; inside a placement tie band the EV served
+        # order (the M12 tile-logic tie-break) decides, never raw ev_rank.
+        for r in rows:
+            r["ev_order"] = r.get("rank")
+        rows[:] = placement_order(rows, band=placement_band(pctx.get("uma")))
         for i, r in enumerate(rows):
             r["rank"] = i + 1
+        _set_placement_pick(rows)
 
     # ``evaluate_discards`` already applies the M12 EV-tie / tile-logic order;
     # keep its first row instead of re-sorting by raw EV (which would undo the
@@ -596,13 +664,12 @@ def own_hand_block(snap: dict, view: dict, M, observer: int, model, *,
             r["rank_objective"] = rank_objective
             r["rank_score"] = _placement_score(r, rank_objective, pctx["uma"])
         if placement_active:
-            # the placement objective orders every action row (the served row
-            # is the max E[uma] and lands first naturally); a served-first-by-
-            # EV override would undo the placement order the panel promises.
-            rows.sort(key=lambda r: (
-                1 if r.get("rank_score") is None else 0,
-                -(r.get("rank_score") or 0.0),
-                int(r.get("ev_rank") or 10 ** 9)))
+            # the placement objective orders every action row; inside a
+            # placement tie band keep the EV rank order (the appended riichi
+            # rows carry no served EV-tie rank of their own).
+            for r in rows:
+                r["ev_order"] = r.get("ev_rank")
+            rows[:] = placement_order(rows, band=placement_band(pctx.get("uma")))
         else:
             served = max(rows, key=lambda r: (
                 float(r.get("rank_score"))
@@ -614,6 +681,8 @@ def own_hand_block(snap: dict, view: dict, M, observer: int, model, *,
             rows = [served] + rest
         for i, r in enumerate(rows):
             r["rank"] = i + 1
+        if placement_active:
+            _set_placement_pick(rows)
         best_push = rows[0]
         policy = "push"
         chosen = best_push

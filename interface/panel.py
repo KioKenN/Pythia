@@ -1674,6 +1674,12 @@ class DecisionPanel:
                             f"EV tie by the book shape key"
                             + (" (two-step)" if row.get("selected_by") ==
                                "shape_lookahead" else ""))
+            elif row.get("selected_by") == "placement":
+                alt = row.get("placement_ev_pick") or {}
+                bits.append(
+                    "chosen by the placement objective (E[uma])"
+                    + (f"; EV tie-break pick was {alt.get('name')}"
+                       if alt.get("name") else ""))
             # M27 Phase 4 (shipped): a second live yakuhai unit is worth one
             # more han in the shape value factor, so say it when it decides a
             # band (S1: the East pair next to the confirmed South pon).

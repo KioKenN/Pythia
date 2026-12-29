@@ -429,7 +429,7 @@ def decide_declaration(snap: dict, view: dict, M, observer: int, model, *,
         b["rank_objective"] = objective_used
         b["rank_score"] = float(score)
         cands.append((name, b, p, float(score)))
-    cands.sort(key=lambda x: -x[3])
+    cands.sort(key=lambda x: (-x[3], -float(x[1].get("ev") or 0.0)))
     action = None
     candidate = None
     margin = None
@@ -451,10 +451,11 @@ def decide_declaration(snap: dict, view: dict, M, observer: int, model, *,
                 if (p0 and p1 and p0.get("available")
                         and p1.get("available")):
                     placement_margin = float(p0["e_uma"] - p1["e_uma"])
-                    if (objective_used == "placement"
-                            and placement_margin <= float(uma_tie_margin)):
-                        tie = True
-                        action = "tie"
+                # an E[uma] tie (placement or blend) is a tie too; the branch
+                # order keeps the higher raw EV as its tie-break
+                if float(cands[0][3] - cands[1][3]) <= float(uma_tie_margin):
+                    tie = True
+                    action = "tie"
 
     ri_by = {}
     for rr in ri_rows:

@@ -467,6 +467,8 @@ _EV_KEYS = (
     "yakuhai_units", "second_yakuhai",
     "shared_genbutsu", "win_ron_payment", "win_tsumo_payment",
     "book_deal_in", "book_class", "p_ippatsu",
+    # placement provenance: the EV-order pick the placement pick displaced
+    "ev_order", "placement_ev_pick",
 )
 
 
