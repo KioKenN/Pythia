@@ -1505,7 +1505,8 @@ class HazardModel:
                  win_value_plan: dict | None = None,
                  win_value_real: dict | None = None,
                  reach_inc: dict | None = None,
-                 develop_split: str | None = None):
+                 develop_split: str | None = None,
+                 deal_class_decl: dict | None = None):
         self.tenpai_cycle = tenpai_cycle or {}
         #: M17: per-wait hazards keyed
         #: ``shape|honor|visible|turn_bin|threat|mode`` (9 columns, the
@@ -1532,6 +1533,10 @@ class HazardModel:
         self.reach_inc = reach_inc or {}
         self.fold_policy = fold_policy or {}
         self.deal_class = deal_class or {}
+        #: ``deal_class`` split by whether the suji / sotogawa came from the
+        #: riichi declaration discard (``class|tile|turn|dora|decl``).  Empty
+        #: on a legacy scan, in which case ``deal_rate`` ignores ``decl``.
+        self.deal_class_decl = deal_class_decl or {}
         self.deal_regime = deal_regime or {}
         self.round_end = round_end or {}
         # measured P(reach tenpai at any later own discard) per
@@ -1636,6 +1641,16 @@ class HazardModel:
         return ix
 
     @property
+    def _dcd_ix(self) -> dict:
+        """Coarse ``deal_class_decl`` rows (same idea, keys add ``|decl``)."""
+        ix = self.__dict__.get("_dcd_ix_cache")
+        if ix is None:
+            ix = _index_rows(self.deal_class_decl, 5,
+                             ((0, 1, 4), (0, 4), (4,), ()))
+            self.__dict__["_dcd_ix_cache"] = ix
+        return ix
+
+    @property
     def _dr_ix(self) -> dict:
         """Coarse ``deal_regime`` rows (same idea, keys add ``|regime``)."""
         ix = self.__dict__.get("_dr_ix_cache")
@@ -1711,6 +1726,7 @@ class HazardModel:
         dv_yaku = _table_from_aggregate(agg, "develop_yaku", 11)
         fp = _table_from_aggregate(agg, "fold_policy", 6)
         dc = _table_from_aggregate(agg, "deal_class", 3)
+        dcd = _table_from_aggregate(agg, "deal_class_decl", 3)
         ds = _table_from_aggregate(agg, "draw_state", 4)
         wv = _table_from_aggregate(agg, "win_value", 5)
         wv8 = _table_from_aggregate(agg, "win_value", 8)   # M8.5 schema
@@ -1814,7 +1830,8 @@ class HazardModel:
                    call_final=cfinal, final_state=fstate, call_rate=crate,
                    call_reach=creach,
                    win_value_plan=wv_plan, win_value_real=wv_real,
-                   reach_inc=reach_inc, develop_split=split_scheme)
+                   reach_inc=reach_inc, develop_split=split_scheme,
+                   deal_class_decl=dcd)
 
     # ------------------------------------------------------------------ #
     # backoff
@@ -2438,7 +2455,8 @@ class HazardModel:
     @lru_cache(maxsize=None)
     def deal_rate(self, cls: str, tile: int, turn: int, *,
                   dora: bool = False, tb: str | None = None,
-                  regime: str | None = None) -> dict:
+                  regime: str | None = None,
+                  decl: bool | None = None) -> dict:
         """P(deal-in with ``tile`` | that opponent rons), by regime (M8.3).
 
         ``regime=None`` / ``"riichi"`` is the M8.0-M8.2 behaviour, unchanged:
@@ -2497,7 +2515,23 @@ class HazardModel:
                 return out
             return self._apply_regime(out, cls, int(tile), t, bool(dora),
                                       str(tb), str(regime))
-        cands = [
+        cands = []
+        if decl is not None and self.deal_class_decl:
+            d_i = int(bool(decl))
+            cands += [
+                (self.deal_class_decl.get(
+                    f"{cls}|{int(tile)}|{t}|{dora_i}|{d_i}"),
+                 [cls, int(tile), t, dora_i, d_i]),
+                (self.deal_class_decl.get(
+                    f"{cls}|{int(tile)}|{tb}|{dora_i}|{d_i}"),
+                 [cls, int(tile), tb, dora_i, d_i]),
+                (self._dcd_ix[(0, 1, 4)].get(
+                    (str(cls), str(int(tile)), str(d_i))),
+                 [cls, int(tile), None, None, d_i]),
+                (self._dcd_ix[(0, 4)].get((str(cls), str(d_i))),
+                 [cls, None, None, None, d_i]),
+            ]
+        cands += [
             (self.deal_class.get(f"{cls}|{int(tile)}|{t}|{dora_i}"),
              [cls, int(tile), t, dora_i]),
             (self.deal_class.get(f"{cls}|{int(tile)}|{tb}|{dora_i}"),
@@ -2723,8 +2757,9 @@ class HazardModel:
             n = int(r34[k])
             if n <= 0:
                 continue
-            cls = defense._classify(ctx, seat, k)["class"]
-            q = float(self.deal_rate(cls, k, int(turn))["p"])
+            info = defense._classify(ctx, seat, k)
+            q = float(self.deal_rate(info["class"], k, int(turn),
+                                     decl=info.get("decl"))["p"])
             acc += q * n
             tot += n
         return {"q": (acc / tot if tot else 0.0), "unseen": int(tot)}
@@ -3681,7 +3716,8 @@ def immediate_deal_rate(model: HazardModel, snap: dict, view: dict,
             continue
         info = defense._classify(ctx, th["seat"], k)
         cell = model.deal_rate(info["class"], k, turn, dora=info["dora"],
-                               regime=defense.threat_regime(snap, th["seat"]))
+                               regime=defense.threat_regime(snap, th["seat"]),
+                               decl=info.get("decl"))
         q_raw = float(cell["p"])
         q_eff = q_raw
         # M19 ownership gate: for an honour, ``q`` is P(ron | tenpai), not
@@ -3719,7 +3755,8 @@ def immediate_deal_rate(model: HazardModel, snap: dict, view: dict,
                      "rule_zero": rule_zero,
                      "n": cell["n"], "source": cell["source"],
                      "genbutsu_kind": info.get("genbutsu_kind"),
-                     "visible4_kind": info.get("visible4_kind")})
+                     "visible4_kind": info.get("visible4_kind"),
+                     "decl": info.get("decl")})
         ps.append(float(p))
     if single_copy:
         # one unseen copy: at most one opponent can hold it, so the independent

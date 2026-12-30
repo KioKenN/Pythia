@@ -698,7 +698,7 @@ def _ev_row(r: dict, observer: int | None = None, danger: dict | None = None) ->
                                     "live_routes", "dead_routes", "p", "q",
                                     "q_raw", "weight", "riichi", "n", "source",
                                     "hard_safe", "rule_zero", "genbutsu_kind",
-                                    "visible4_kind", "suji_state")},
+                                    "visible4_kind", "suji_state", "decl")},
                        "seat": seat, "rel": rel})
     row["safety"] = safety
     row["safe_now"] = bool(safety) and all(bool(s.get("rule_zero"))

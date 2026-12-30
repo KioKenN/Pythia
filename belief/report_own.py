@@ -298,6 +298,7 @@ def _candidate_row(o: dict, snap: dict, view: dict, observer: int, M,
                        "rule_zero": bool(row.get("rule_zero")),
                        "genbutsu_kind": row.get("genbutsu_kind"),
                        "visible4_kind": row.get("visible4_kind"),
+                       "decl": row.get("decl"),
                        "suji_state": row.get("suji_state")})
     sup = o.get("support") or {}
     red_id = {4: 34, 13: 35, 22: 36}.get(int(k), int(k)) if red else int(k)

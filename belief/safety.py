@@ -136,7 +136,7 @@ def hand_danger(snap: dict, view: dict, observer: int, model, *,
                 continue
             info = defense._classify(ctx, seat, k)
             cell = model.deal_rate(info["class"], k, t, dora=info["dora"],
-                                   regime=regime)
+                                   regime=regime, decl=info.get("decl"))
             q = float(cell["p"])
             q_hi = None
             if int(cell.get("n") or 0) > 0 and q <= 0.0:
@@ -149,6 +149,7 @@ def hand_danger(snap: dict, view: dict, observer: int, model, *,
                                    defense.class_label(info["class"])),
                          "suji_state": info.get("suji_state"),
                          "visible4_kind": info.get("visible4_kind"),
+                         "decl": info.get("decl"),
                          "route_note": info.get("route_note"),
                          "live_routes": info.get("live_routes"),
                          "dead_routes": info.get("dead_routes"),

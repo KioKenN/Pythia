@@ -253,6 +253,22 @@ def _sotogawa_ctx(ctx: dict, seat: int, k: int) -> bool:
     return False
 
 
+def _sotogawa_decl(ctx: dict, seat: int, k: int) -> bool:
+    """Sotogawa whose trigger discard is the riichi declaration tile."""
+    dt = ctx["seats"][int(seat)].get("decl")
+    k = int(k)
+    if dt is None or k >= 27 or int(dt) >= 27:
+        return False
+    suit, r = divmod(k, 9)
+    rank = r + 1
+    ds, dr = divmod(int(dt), 9)
+    drk = dr + 1
+    if ds != suit or abs(drk - rank) not in (1, 2):
+        return False
+    return bool((rank < 5 and rank < drk <= 5)
+                or (rank > 5 and 5 <= drk < rank))
+
+
 def _route_note(routes: dict) -> str | None:
     """Compact human explanation of the routes (None when all are live)."""
     if not any(r["status"] != "live" for r in routes.values()):
@@ -308,6 +324,7 @@ def safety_context(snap: dict, view: dict, *, dora_inds=()) -> dict:
     from .waits import riichi_passed_types      # local: keeps the import DAG flat
 
     passed = riichi_passed_types(snap.get("events_prefix") or ())
+    rix = list(snap.get("riichi_river_ix") or [-1] * 4)
     seats = {}
     for seat in range(4):
         river = river_types(snap, seat)
@@ -316,8 +333,14 @@ def safety_context(snap: dict, view: dict, *, dora_inds=()) -> dict:
         for t in river:
             if t >= 27:
                 hon[t] = hon.get(t, 0) + 1
+        # the riichi declaration discard, claimed or not (tracker keeps it)
+        di = int(rix[seat]) if seat < len(rix) else -1
+        decl = int(river[di]) if 0 <= di < len(river) else None
         seats[int(seat)] = {"river": set(river), "river_list": river,
                             "pre": set(pre), "dead": dead_classes(river),
+                            "decl": decl,
+                            "dead_decl": (dead_classes([decl])
+                                          if decl is not None else set()),
                             "honor": hon, "passed": passed[int(seat)]}
     return {"r34": list(view["r34"]),
             "visible37": list(view["visible37"]),
@@ -445,6 +468,21 @@ def _classify(ctx: dict, seat: int, k: int) -> dict:
                    "non_suji_37" if r in (2, 6) else
                    "non_suji_28" if r in (1, 7) else "non_suji_19")
     label = class_label(cls)
+    # suji / sotogawa built from the riichi declaration discard (measurably
+    # more dangerous: suji_full 4.8 % vs 2.9 %, sotogawa 8.9 % vs 5.6 %)
+    suji_decl = False
+    if k < 27:
+        dead_decl = st.get("dead_decl") or ()
+        suji_decl = any((k // 9, a) in dead_decl
+                        for a in (suji.get("dead") or ()))
+    decl = None
+    if st.get("decl") is not None:
+        if cls == "sotogawa":
+            decl = _sotogawa_decl(ctx, seat, k)
+        elif cls in ("suji_full", "suji_half"):
+            decl = bool(suji_decl)
+    if decl:
+        note = (f"{note}; " if note else "") + "riichi declaration tile"
     if cls == "visible4":
         label = ("4th copy honour" if visible4_kind == "honor"
                  else "4th copy")
@@ -465,6 +503,7 @@ def _classify(ctx: dict, seat: int, k: int) -> dict:
             "hard_safe": cls in HARD_SAFE, "visible4_kind": visible4_kind,
             "visible4": bool(visible4_kind is not None),
             "genbutsu_kind": genbutsu_kind, "label": label,
+            "decl": decl,
             "routes": routes if k < 27 else {},
             "route_note": note,
             "live_routes": ([name for name, x in routes.items()
