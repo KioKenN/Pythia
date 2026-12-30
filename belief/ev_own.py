@@ -2432,26 +2432,6 @@ class HazardModel:
     # ------------------------------------------------------------------ #
     # per-discard deal-in (the candidate's own tile)
     # ------------------------------------------------------------------ #
-    def _visible4_support(self, tile: int) -> tuple:
-        """Measured support (n, threat events) behind a 4-visible rank group.
-
-        The per-tile ``visible4`` cells (all turns/regimes) are summed over the
-        rank group.  This is reporting support for the rank prior, not a second
-        estimator: the prior itself is the turn-aware, rank-aware value from
-        :func:`belief.classical.reference_danger`.
-        """
-        group = classical.visible4_group(int(tile))
-        n = ev = 0
-        ix = self._dc_ix[(0, 1)]
-        for k in range(27):
-            if classical.visible4_group(k) != group:
-                continue
-            row = ix.get(("visible4", str(k)))
-            if row:
-                n += int(row[0])
-                ev += int(row[2]) if len(row) > 2 else 0
-        return n, ev
-
     @lru_cache(maxsize=None)
     def deal_rate(self, cls: str, tile: int, turn: int, *,
                   dora: bool = False, tb: str | None = None,
@@ -2491,30 +2471,6 @@ class HazardModel:
                     "level": ["rule"], "min_events": int(self.min_events),
                     "n_regime": 0, "regime_ratio": 1.0,
                     "regime_fallback": False}
-        if str(cls) == "visible4" and int(tile) < 27:
-            # A 4-visible number is NOT near-safe: it can still be ronned by a
-            # ryanmen/kanchan/penchan wait.  Use the turn-aware rank prior
-            # (measured rank rate / book non-suji cell) instead of the pooled
-            # honour+number class cell, which mixed 0% honours with 4.8%
-            # numbers and served ~1.9% for middle tiles.  The per-tile cells
-            # are too thin to override this (n=74-340 per rank group).
-            prior = float(ref.get("rate_frac") or 0.0)
-            n, ev = self._visible4_support(int(tile))
-            emp = (float(ev) / n) if n > 0 else 0.0
-            out = {"p": float(max(0.0, min(1.0, prior))), "n": int(n),
-                   "events": int(ev), "prior": prior,
-                   "prior_shifted": prior, "shift": float(self.shift),
-                   "kappa": 0.0, "kappa_eff": 0.0,
-                   "source": str(ref.get("source") or "majsoul_ratio"),
-                   "class": cls, "tile": int(tile), "turn": t,
-                   "empirical": emp, "regime": regime or "riichi",
-                   "level": ["visible4_rank", classical.visible4_group(tile)],
-                   "min_events": int(self.min_events), "n_regime": 0,
-                   "regime_ratio": 1.0, "regime_fallback": False}
-            if regime in (None, "riichi"):
-                return out
-            return self._apply_regime(out, cls, int(tile), t, bool(dora),
-                                      str(tb), str(regime))
         cands = []
         if decl is not None and self.deal_class_decl:
             d_i = int(bool(decl))
@@ -2538,9 +2494,13 @@ class HazardModel:
              [cls, int(tile), tb, dora_i]),
             (self._dc_ix[(0, 1)].get((str(cls), str(int(tile)))),
              [cls, int(tile), None, None]),
-            (self._dc_ix[(0,)].get((str(cls),)), [cls, None, None, None]),
-            (self._dc_ix[()].get(()), [None, None, None, None]),
         ]
+        if not (str(cls) == "visible4" and int(tile) < 27):
+            # a 4-visible number keeps the rank prior: no pooled class cell
+            cands += [
+                (self._dc_ix[(0,)].get((str(cls),)), [cls, None, None, None]),
+                (self._dc_ix[()].get(()), [None, None, None, None]),
+            ]
         cur, level = _pick_rows(cands, self.n_min, self.min_events)
         n = float(cur[0])
         emp = (float(cur[2]) / n if n > 0 else 0.0)  # by the specific threat
