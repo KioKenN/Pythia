@@ -828,11 +828,6 @@ class DecisionPanel:
         p = (call or {}).get("placement") or {}
         rows = placement_rows(p)
         if not rows:
-            if p.get("reason"):
-                ui.label(
-                    "final round · placement estimate unavailable"
-                    f" ({p.get('reason')})").classes(
-                    "text-[11px] text-grey-6")
             return
         meta = placement_meta(p, (call or {}).get("objective_used"))
         action = (call or {}).get("action")
