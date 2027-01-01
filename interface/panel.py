@@ -1939,7 +1939,7 @@ class DecisionPanel:
                             tag("NO SAFE TILES", "danger")
                         elif sz.get("low_support") and s.get("show_details"):
                             tag("thin", "belief")
-                        if sz.get("warning"):
+                        if s.get("show_details") and sz.get("warning"):
                             ui.label(str(sz.get("warning"))).classes(
                                 "text-[10px] text-red-400")
             if sops and s.get("show_details"):
