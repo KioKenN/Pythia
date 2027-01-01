@@ -23,7 +23,8 @@ from .scoring import match_actual_row
 from .tiles import DEFAULT_STYLE, tile_label, tile_long_label, tile_url
 from .views import Meter, REL_NAMES, money, pct, tag
 
-__all__ = ["DecisionPanel", "speed_text", "speed_cell", "safety_line"]
+__all__ = ["DecisionPanel", "speed_text", "speed_cell", "safety_line",
+           "candidate_value", "exact_value"]
 
 #: every column is ``shrink-0``: the panel is a flex row, and without it the
 #: cells shrink by different amounts whenever a row's trailing badge group
@@ -109,6 +110,28 @@ def _ron_blocked(row: dict) -> bool:
     vd = row.get("value_detail") or {}
     ron = vd.get("ron") or {}
     return ron.get("available") is False
+
+
+def exact_value(row: dict):
+    """Exact per-wait value if this discard is tenpai (``value_detail``)."""
+    vd = row.get("value_detail") or {}
+    ron = vd.get("ron") or {}
+    if ron.get("available") and ron.get("mean") is not None:
+        return float(ron["mean"])
+    tsu = vd.get("tsumo") or {}
+    if tsu.get("available") and tsu.get("mean") is not None:
+        return float(tsu["mean"])
+    return None
+
+
+def candidate_value(row: dict):
+    """Value if this discard completes the hand: exact per wait else projection."""
+    v = exact_value(row)
+    if v is not None:
+        return v
+    hv = row.get("hand_value") or {}
+    v = hv.get("value_ron")
+    return None if v is None else float(v)
 
 
 def _pct_small(x, digits: int = 2) -> str:
@@ -1286,7 +1309,11 @@ class DecisionPanel:
                     ui.label("round").classes(_NUM_W + " tooltip").tooltip(
                         "deal-in over the rest of the round, per the EV "
                         "forward pass -- the basis of the safety score")
-                    ui.label("value").classes(_NUM_W2)
+                    ui.label("value").classes(_NUM_W2 + " tooltip").tooltip(
+                        "value if this discard completes the hand: the exact "
+                        "per-wait payment when the discard is tenpai (ura and "
+                        "ippatsu enter as expectations under riichi), "
+                        "otherwise the hand's value projection")
                     ui.label("shanten · ukeire").classes(
                         _SPEED_W + " text-grey-5").tooltip(
                         "shanten after this discard · ukeire (unseen "
@@ -1377,7 +1404,7 @@ class DecisionPanel:
             # not an average over other hands: the measured value-class cell is
             # an observational prediction and is not part of the review panel
             hv = r.get("hand_value") or {}
-            plan_value = hv.get("value_ron")
+            plan_value = candidate_value(r)
             c["value"].set_text(money(plan_value) if plan_value is not None
                                 else "–")
             # blue = this discard keeps more hand value than the average
@@ -1614,14 +1641,16 @@ class DecisionPanel:
                     txt += f" (measured, n={int((row['loss_meta'] or {}).get('n') or 0)})"
             self.d_deal.set_text(txt)
         hv = row.get("hand_value") or {}
-        if not hv:
+        exact = exact_value(row)
+        if not hv and exact is None:
             self.d_value.set_text("")
         else:
-            bits = [f"value {money(hv.get('value_ron'))} if it completes"]
+            val = exact if exact is not None else hv.get("value_ron")
+            bits = [f"value {money(val)} if it completes"]
             used = int(hv.get("dora_used") or 0)
             if used:
                 bits.append(f"{used} dora/aka in use")
-            if int(hv.get("floating_dora") or 0):
+            if exact is None and int(hv.get("floating_dora") or 0):
                 bits.append(f"{int(hv['floating_dora'])} floating (dead weight)")
             if hv.get("archetype") and hv["archetype"] != "overall":
                 bits.append(str(hv["archetype"]))
@@ -1672,7 +1701,7 @@ class DecisionPanel:
                 bits.append(f"calibrated ×{float(vc['factor']):.2f}"
                             f" ({int(vc.get('n') or 0)} wins)")
             self.d_value.set_text("  ·  ".join(bits))
-        pv = (row.get("hand_value") or {}).get("value_ron")
+        pv = candidate_value(row)
         self.m_value.render(
             min(1.0, float(pv or 0.0) / 12000.0),
             f"{money(pv)} if it completes" if pv is not None else "–")
