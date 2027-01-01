@@ -17,6 +17,7 @@ from .tiles import DEFAULT_STYLE, back_url, tile_ratio, tile_url
 __all__ = [
     "TileStrip", "EvStrip", "Meter", "tag", "pct", "money", "tile_height",
     "seat_height", "seat_for", "seat_name", "REL_NAMES", "DISCARD_EDGE",
+    "TILE_FACE", "tile_img_style",
 ]
 
 #: outline of the hand tile the focused player actually discarded
@@ -42,12 +43,20 @@ def tile_height(width: int, ratio: float = TILE_RATIO) -> int:
     return int(round(int(width) * float(ratio)))
 
 
-def _img_style(width: int) -> str:
-    # the SVG artwork has no filled face: an ivory background makes the tiles
-    # readable on the dark board and gives them a physical-tile look
-    return (f"width:{width}px;height:auto;display:block;"
-            "background:#f7f4ec;border-radius:3px;"
+#: the tile face colour: the artwork has no filled face of its own
+TILE_FACE = "#f7f4ec"
+
+
+def tile_img_style(width: int, style: str = DEFAULT_STYLE) -> str:
+    """Inline style of one tile image (ivory face, radius, drop shadow)."""
+    return (f"width:{int(width)}px;height:auto;display:block;"
+            f"background:{TILE_FACE};border-radius:3px;"
             "box-shadow:0 1px 2px rgba(0,0,0,.55)")
+
+
+def tile_img(url: str, width: int, style: str = DEFAULT_STYLE) -> ui.image:
+    """One tile image: the shared face style and a non-cropping fit."""
+    return ui.image(url).style(tile_img_style(width, style)).props("fit=contain")
 
 
 def pct(x, digits: int = 1) -> str:
@@ -152,7 +161,7 @@ class TileStrip:
                     "align-content:flex-start;flex-wrap:nowrap"))
             with self.row:
                 self.images = [
-                    ui.image(back_url(style)).style(_img_style(self.width))
+                    tile_img(back_url(style), self.width, style)
                     for _ in range(int(slots))
                 ]
         for im in self.images:
@@ -163,7 +172,7 @@ class TileStrip:
              mark: bool = False) -> None:
         im = self.images[i]
         src = tile_url(tile, self.style) if tile >= 0 else back_url(self.style)
-        style = _img_style(self.width)
+        style = tile_img_style(self.width, self.style)
         if gap:
             style += f";margin-left:{int(gap)}px"
         if dim:

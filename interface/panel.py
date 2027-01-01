@@ -21,7 +21,7 @@ from nicegui import ui
 from .claims import same_claim
 from .scoring import match_actual_row
 from .tiles import DEFAULT_STYLE, tile_label, tile_long_label, tile_url
-from .views import Meter, REL_NAMES, money, pct, tag
+from .views import Meter, REL_NAMES, money, pct, tag, tile_img
 
 __all__ = ["DecisionPanel", "speed_text", "speed_cell", "safety_line",
            "candidate_value", "exact_value"]
@@ -93,8 +93,7 @@ _BAR_W = 64
 
 
 def _tile_img(tile: int, style: str, width: int = 22) -> ui.image:
-    return ui.image(tile_url(tile, style)).style(
-        f"width:{width}px;height:auto;flex:0 0 auto")
+    return tile_img(tile_url(tile, style), width, style).style("flex:0 0 auto")
 
 
 def _ron_blocked(row: dict) -> bool:
@@ -1439,10 +1438,7 @@ class DecisionPanel:
                     cells["row"] = row
                     cells["rank"] = ui.label("").classes(
                         f"{_RANK_W} text-[11px] text-grey-4")
-                    cells["img"] = ui.image(
-                        tile_url(0, self.style)).style(
-                        "width:20px;height:auto;flex:0 0 auto;"
-                        "background:#f7f4ec;border-radius:3px")
+                    cells["img"] = _tile_img(0, self.style, 20)
                     cells["name"] = ui.label("").classes(_NAME_W + " text-xs")
                     cells["act"] = ui.label("").classes(
                         _ACT_W + " text-[9px] uppercase text-grey-5")
@@ -1517,9 +1513,7 @@ class DecisionPanel:
             with ui.row().classes("items-center gap-2 flex-nowrap"):
                 ui.label("SELECTED").classes(
                     "text-[10px] tracking-widest text-grey-5")
-                self.d_img = ui.image(tile_url(0, self.style)).style(
-                    "width:26px;height:auto;background:#f7f4ec;"
-                    "border-radius:3px")
+                self.d_img = _tile_img(0, self.style, 26)
                 self.d_name = ui.label("").classes("text-sm font-medium")
                 self.d_tags = ui.row().classes("items-center gap-1")
             with ui.column().classes("gap-0"):
