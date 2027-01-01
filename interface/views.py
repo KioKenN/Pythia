@@ -45,18 +45,29 @@ def tile_height(width: int, ratio: float = TILE_RATIO) -> int:
 
 #: the tile face colour: the artwork has no filled face of its own
 TILE_FACE = "#f7f4ec"
+#: artwork sets drawn edge to edge (they need the 1 px face margin)
+TILE_INSET = ("color",)
 
 
 def tile_img_style(width: int, style: str = DEFAULT_STYLE) -> str:
-    """Inline style of one tile image (ivory face, radius, drop shadow)."""
-    return (f"width:{int(width)}px;height:auto;display:block;"
-            f"background:{TILE_FACE};border-radius:3px;"
-            "box-shadow:0 1px 2px rgba(0,0,0,.55)")
+    """Inline style of one tile image (ivory face, radius, drop shadow).
+
+    The colour set's glyphs touch the tile border, so its artwork is inset by
+    1 px inside the same box (``contain`` keeps it uncropped).
+    """
+    w = int(width)
+    size, inset = f"width:{w}px;height:auto", ""
+    if str(style) in TILE_INSET:
+        size = f"width:{w}px;height:{tile_height(w, tile_ratio(style))}px"
+        inset = ";box-sizing:border-box;padding:1px;object-fit:contain"
+    return (f"{size};display:block;background:{TILE_FACE};"
+            f"border-radius:3px;box-shadow:0 1px 2px rgba(0,0,0,.55){inset}")
 
 
 def tile_img(url: str, width: int, style: str = DEFAULT_STYLE) -> ui.image:
-    """One tile image: the shared face style and a non-cropping fit."""
-    return ui.image(url).style(tile_img_style(width, style)).props("fit=contain")
+    """One tile image: a plain ``<img>`` with the shared face style."""
+    return ui.image(url).props("tag=img fit=contain").style(
+        tile_img_style(width, style))
 
 
 def pct(x, digits: int = 1) -> str:
