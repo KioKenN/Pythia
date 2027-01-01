@@ -583,10 +583,6 @@ class DecisionPanel:
                          "mangan", "align": "right"},
                     ], rows=[], row_key="who").props(
                     "dense flat bordered dark").classes("w-full text-xs")
-                ui.label("Beliefs are model outputs from public information "
-                         "only; facts and rule derivations are tagged in the "
-                         "board. Riichi tenpai = 1 is a rule, not a belief."
-                         ).classes("text-[11px] text-grey-5 mt-1")
 
     # ------------------------------------------------------------------ #
     # rendering
@@ -1992,12 +1988,8 @@ class DecisionPanel:
             "cap": (str(caps[3]) if len(caps) > 3 else "–"),
         })
         self.region_table.rows = rows
-        total = sum(float(hands[z][k]) + 0.0 for z in range(3)) + exp
         self.region_note.set_text(
-            f"{tile_long_label(k)}: {unseen[k]} unseen in total, allocated "
-            f"{total:.2f} copies over the four hidden regions "
-            f"(capacity prior: "
-            f"{sum(float(prior[z][k]) for z in range(3)) + pri:.2f})")
+            f"{tile_long_label(k)}: {unseen[k]} unseen in total")
 
     def _on_tile_pick(self, value) -> None:
         try:
