@@ -1594,6 +1594,9 @@ class ReviewSession:
         self.status.set_text(text)
         self.status_ms.set_text(
             f"{self.facts_ms:.0f} ms facts  ·  {self.render_ms:.1f} ms render")
+        show = bool(self.show_details)
+        self.status.set_visibility(show)
+        self.status_ms.set_visibility(show)
 
     def _status_text(self, key) -> str:
         bkey = Store.belief_key(key, self.reveal)
