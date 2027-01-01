@@ -735,9 +735,12 @@ class DecisionPanel:
             act_mode = (ev or {}).get("actual_mode") or "dama"
             rank = self._rank_of(rows, actual, mode=act_mode,
                                  physical=actual_tile)
+            pick = actual_tile if actual_tile is not None else actual
+            played = None if pick is None else int(pick)
+            head_tile = (int(best.get("display_tile", best["tile"]))
+                         if rank is None or played is None else played)
             with ui.row().classes("items-center gap-2 flex-nowrap"):
-                _tile_img(int(best.get("display_tile", best["tile"])),
-                          self.style, 34)
+                _tile_img(head_tile, self.style, 34)
                 with ui.column().classes("gap-0 leading-tight"):
                     if rank is None:
                         label = ("pick" if (best_ev_rank is not None
@@ -746,8 +749,6 @@ class DecisionPanel:
                         ui.label(f"{label}  {best.get('name')}").classes(
                             "text-base font-semibold")
                     else:
-                        played = int(actual_tile if actual_tile is not None
-                                     else actual)
                         ui.label(
                             f"you played {tile_label(played)}"
                             + (f" ({act_mode})"
