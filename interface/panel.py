@@ -758,18 +758,22 @@ class DecisionPanel:
                                else "")
                             + f"  ·  rank #{rank} of {len(rows)}").classes(
                             "text-base font-semibold")
+                    show_details = bool(s.get("show_details", False))
                     if rank is None:
                         ev_txt = f"EV {money(best.get('ev'))}"
-                        if best_ev_rank is not None:
+                        if best_ev_rank is not None and show_details:
                             ev_txt += f"  ·  EV #{int(best_ev_rank)}"
                         ui.label(ev_txt).classes("text-xs text-grey-4")
                     else:
                         r = rows[rank - 1]
-                        d = (r.get("ev") or 0.0) - (best.get("ev") or 0.0)
-                        ui.label(
-                            f"EV {money(r.get('ev'))}  ·  {money(d)} vs best "
-                            f"({best.get('name')} {money(best.get('ev'))})"
-                        ).classes("text-xs text-grey-4")
+                        ev_txt = f"EV {money(r.get('ev'))}"
+                        if show_details:
+                            d = r.get("ev") or 0.0
+                            d -= best.get("ev") or 0.0
+                            ev_txt += (f"  ·  {money(d)} vs best "
+                                       f"({best.get('name')} "
+                                       f"{money(best.get('ev'))})")
+                        ui.label(ev_txt).classes("text-xs text-grey-4")
             # M19: the riichi/dama comparison lives in the EV table as action
             # rows, so the old "call: RIICHI ..." headline is gone.
             po = (ev or {}).get("placement_objective") or {}
