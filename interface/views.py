@@ -163,13 +163,16 @@ class TileStrip:
             self.row = ui.row().classes(classes)
             if self.grid is not None:
                 cols, cgap, rgap = self.grid
-                # a fixed grid: every tile owns its cell, so an existing
-                # discard never moves when a new one is added
+                # a wrapped row of fixed-width cells: every discarded tile owns
+                # its cell, and a sideways riichi tile widens its own cell so
+                # the rest of its row starts right after it
+                self.grid_w = (int(cols) * self.width
+                               + (int(cols) - 1) * int(cgap))
                 self.row.style(replace=(
-                    f"display:grid;grid-template-columns:repeat({int(cols)},"
-                    f"{self.width}px);column-gap:{int(cgap)}px;"
-                    f"row-gap:{int(rgap)}px;justify-content:center;"
-                    "align-content:flex-start;flex-wrap:nowrap"))
+                    f"display:flex;flex-wrap:wrap;column-gap:{int(cgap)}px;"
+                    f"row-gap:{int(rgap)}px;width:{self.grid_w}px;"
+                    "align-items:flex-start;justify-content:flex-start;"
+                    "align-content:flex-start"))
             with self.row:
                 self.images = [
                     tile_img(back_url(style), self.width, style)
@@ -191,10 +194,14 @@ class TileStrip:
         if ghost:
             style += ";opacity:0"          # occupies space, never visible
         if rot:
-            # a riichi declaration tile lies on its side: the element keeps its
-            # upright layout box, so the row/cell advances normally and only the
-            # artwork overlaps its neighbour (as a real sideways tile does)
+            # a riichi declaration tile lies on its side: the artwork is rotated
+            # and the side margins widen the cell to the sideways footprint, so
+            # the tile sits flush between its neighbours instead of overlapping
             style += ";transform:rotate(90deg);z-index:2;position:relative"
+            over = (tile_height(self.width, tile_ratio(self.style))
+                    - self.width) / 2.0
+            if over > 0:
+                style += f";margin-left:{over:.2f}px;margin-right:{over:.2f}px"
         if mark:
             style += (f";outline:2px solid {DISCARD_EDGE};outline-offset:1px"
                       ";z-index:3;position:relative")
