@@ -1069,10 +1069,6 @@ class DecisionPanel:
             if objective in ("placement", "blend") and e_uma is not None:
                 ui.label(f"E[uma] {money(e_uma)}").classes(
                     "text-[10px] text-grey-3")
-            comp = row.get("components") or {}
-            if abs(float(comp.get("kan") or 0.0)) > 1e-9:
-                ui.label(f"kan {money(comp.get('kan'))}").classes(
-                    "text-[10px] text-cyan-300")
             # the thin-support question mark is a technical-details marker
             if show_details and (row.get("support") or {}).get("low_support"):
                 ui.icon("help_outline", size="12px").classes(
