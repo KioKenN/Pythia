@@ -1912,7 +1912,7 @@ class DecisionPanel:
                             f"{pct(tenpai_live[z])} "
                             f"(dead-wait risk {pct(dead_risk[z])})")
                     if str(sources[z]).startswith("rule"):
-                        tag("rule", "rule")
+                        tag("tenpai", "rule")
                     else:
                         tag(str(regimes[z]), "belief")
                     ui.label(f"waits {waits}").classes(
