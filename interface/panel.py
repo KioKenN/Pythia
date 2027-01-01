@@ -32,6 +32,7 @@ __all__ = ["DecisionPanel", "speed_text", "speed_cell", "safety_line",
 _RANK_W = "w-5 text-right shrink-0"
 _NUM_W = "w-[46px] text-right tabular-nums shrink-0"
 _NUM_W2 = "w-[54px] text-right tabular-nums shrink-0"
+_NUM_DEAL_W = "w-[72px] text-right tabular-nums shrink-0"
 _EV_W = "w-[54px] text-right tabular-nums shrink-0"
 _SPEED_W = "w-[84px] text-right tabular-nums shrink-0 whitespace-pre"
 _NAME_W = "w-[26px] shrink-0"
@@ -1033,9 +1034,10 @@ class DecisionPanel:
             ui.label("win").classes(
                 _NUM_W + " text-[10px] text-grey-5").tooltip(
                 "probability that the hand wins after this action")
-            ui.label("deal now").classes(
-                _NUM_W2 + " text-[10px] text-grey-5").tooltip(
-                "chance an opponent rons the immediate discard")
+            ui.label("round deal-in").classes(
+                _NUM_DEAL_W + " text-[10px] text-grey-5").tooltip(
+                "deal-in over the rest of the round from the state after "
+                "this action (the EV forward pass)")
             if objective in ("placement", "blend"):
                 ui.label("E[uma]").classes("text-[10px] text-grey-5")
 
@@ -1068,7 +1070,7 @@ class DecisionPanel:
             ui.label(pct(row.get("p_win"))).classes(
                 _NUM_W + " text-[10px] text-grey-3")
             ui.label(_pct_small(row.get("p_deal_in"))).classes(
-                _NUM_W2 + " text-[10px] text-grey-3")
+                _NUM_DEAL_W + " text-[10px] text-grey-3")
             if objective in ("placement", "blend") and e_uma is not None:
                 ui.label(f"E[uma] {money(e_uma)}").classes(
                     "text-[10px] text-grey-3")
