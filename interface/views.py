@@ -47,10 +47,13 @@ def tile_height(width: int, ratio: float = TILE_RATIO) -> int:
 TILE_FACE = "#f7f4ec"
 #: artwork sets drawn edge to edge (they need the 1 px face margin)
 TILE_INSET = ("color",)
+#: face colour of a concealed tile back, so the margin is not an ivory line
+TILE_BACK_FACE = {"color": "#ff3737"}
 
 
-def tile_img_style(width: int, style: str = DEFAULT_STYLE) -> str:
-    """Inline style of one tile image (ivory face, radius, drop shadow).
+def tile_img_style(width: int, style: str = DEFAULT_STYLE,
+                   back: bool = False) -> str:
+    """Inline style of one tile image (face, radius, drop shadow).
 
     The colour set's glyphs touch the tile border, so its artwork is inset by
     1 px inside the same box (``contain`` keeps it uncropped).
@@ -60,14 +63,16 @@ def tile_img_style(width: int, style: str = DEFAULT_STYLE) -> str:
     if str(style) in TILE_INSET:
         size = f"width:{w}px;height:{tile_height(w, tile_ratio(style))}px"
         inset = ";box-sizing:border-box;padding:1px;object-fit:contain"
-    return (f"{size};display:block;background:{TILE_FACE};"
+    face = (TILE_BACK_FACE.get(str(style)) or TILE_FACE) if back else TILE_FACE
+    return (f"{size};display:block;background:{face};"
             f"border-radius:3px;box-shadow:0 1px 2px rgba(0,0,0,.55){inset}")
 
 
-def tile_img(url: str, width: int, style: str = DEFAULT_STYLE) -> ui.image:
+def tile_img(url: str, width: int, style: str = DEFAULT_STYLE, *,
+             back: bool = False) -> ui.image:
     """One tile image: a plain ``<img>`` with the shared face style."""
     return ui.image(url).props("tag=img fit=contain").style(
-        tile_img_style(width, style))
+        tile_img_style(width, style, back=back))
 
 
 def pct(x, digits: int = 1) -> str:
@@ -175,7 +180,7 @@ class TileStrip:
                     "align-content:flex-start"))
             with self.row:
                 self.images = [
-                    tile_img(back_url(style), self.width, style)
+                    tile_img(back_url(style), self.width, style, back=True)
                     for _ in range(int(slots))
                 ]
         for im in self.images:
@@ -185,8 +190,9 @@ class TileStrip:
              rot: bool = False, ghost: bool = False,
              mark: bool = False) -> None:
         im = self.images[i]
-        src = tile_url(tile, self.style) if tile >= 0 else back_url(self.style)
-        style = tile_img_style(self.width, self.style)
+        back = tile < 0
+        src = back_url(self.style) if back else tile_url(tile, self.style)
+        style = tile_img_style(self.width, self.style, back=back)
         if gap:
             style += f";margin-left:{int(gap)}px"
         if dim:
