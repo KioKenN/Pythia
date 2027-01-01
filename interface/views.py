@@ -250,28 +250,32 @@ class TileStrip:
 
     def render(self, tiles, *, drawn=None, dim=(), backs: int = 0,
                drawn_gap: int = 14, max_gap_before: int = 0,
-               mark=None) -> None:
+               mark=None, mark_drawn: bool = False) -> None:
         """Show ``tiles`` (ids), an optional ``drawn`` tile after a gap and
         ``backs`` concealed tiles appended as tile backs.  ``mark`` is the
-        physical tile (or tiles) that carry the discard outline."""
+        physical tile that carries the discard outline: the drawn tile when
+        ``mark_drawn`` (a tsumogiri discard), otherwise one tile of the hand."""
         tiles = [int(t) for t in (tiles or [])]
         dim = set(int(t) for t in dim)
-        marks = set()
-        if mark is not None:
-            marks = ({int(m) for m in mark}
-                     if isinstance(mark, (list, tuple, set, frozenset))
-                     else {int(mark)})
+        mark = None if mark is None else int(mark)
+        mark_drawn = bool(mark_drawn and mark is not None)
         self.hide()
         i = 0
+        marked = False
         for n, tile in enumerate(tiles):
             if i >= len(self.images):
                 break
+            hit = (not mark_drawn and not marked
+                   and mark is not None and tile == mark)
+            if hit:
+                marked = True
             self._set(i, tile, gap=max_gap_before if n == 0 else 0,
-                      dim=tile in dim, mark=tile in marks)
+                      dim=tile in dim, mark=hit)
             i += 1
         if drawn is not None and i < len(self.images):
             self._set(i, int(drawn), gap=int(drawn_gap),
-                      dim=int(drawn) in dim, mark=int(drawn) in marks)
+                      dim=int(drawn) in dim,
+                      mark=bool(mark_drawn and int(drawn) == mark))
             i += 1
         elif (self.drawn_slot and i < len(self.images)
               and i < (self.reserve or 0)):
@@ -522,7 +526,8 @@ class SeatBlock:
     def render(self, *, wind: str, score, riichi: bool,
                tiles=None, backs: int = 0, drawn=None, melds=(),
                river=(), dim=(), tiers=None, drawn_tier=None,
-               mark=None, player_name: str | None = None) -> None:
+               mark=None, mark_drawn: bool = False,
+               player_name: str | None = None) -> None:
         name = "you" if self.rel == 0 else REL_NAMES[self.rel]
         bits = ([str(player_name)] if player_name else []) + [
             wind, name, f"{int(score):,}" if score is not None else "–"]
@@ -536,7 +541,8 @@ class SeatBlock:
         if tiles is None:
             self.hand.render([], backs=backs)
         else:
-            self.hand.render(tiles, drawn=drawn, dim=dim, mark=mark)
+            self.hand.render(tiles, drawn=drawn, dim=dim, mark=mark,
+                             mark_drawn=mark_drawn)
         self.melds.render(list(melds) if melds else [])
         self.river.render_river(list(river) if river else [])
         if self.evbar is not None:
@@ -649,7 +655,7 @@ class Board:
 
 
     def render(self, facts: dict, header: dict, *, reveal=None, names=None,
-               tiers=None, actual_tile=None) -> None:
+               tiers=None, actual_tile=None, actual_tsumogiri=False) -> None:
         """Render one step.  ``reveal`` optionally supplies the true hands.
 
         The board is laid out **observer-relative** (you at the bottom), while
@@ -664,7 +670,8 @@ class Board:
         (``Aさん · East · toimen · 18,800``).  ``tiers`` maps a physical tile
         id to its discard EV tier (``interface.scoring.ev_tile_tiers``) and is
         drawn as the strip under the own hand; ``actual_tile`` is the tile the
-        observer actually discarded and carries the outline.
+        observer actually discarded and carries the outline (on the drawn slot
+        when ``actual_tsumogiri``, else on one hand tile).
         """
         observer = int(facts.get("observer", 0))
         seat_names = list(names) if names else []
@@ -681,8 +688,10 @@ class Board:
         tier_vals = None
         drawn_tier = None
         mark = None
+        mark_drawn = False
         if facts.get("is_own_action") and own:
             mark = actual_tile
+            mark_drawn = bool(actual_tsumogiri and drawn is not None)
             if tiers:
                 tier_vals = [tiers.get(int(t)) for t in display]
                 if drawn is not None:
@@ -715,6 +724,7 @@ class Board:
             melds=[t for m in facts["melds"][observer] for t in m["tiles"]],
             river=facts["rivers"][observer],
             tiers=tier_vals, drawn_tier=drawn_tier, mark=mark,
+            mark_drawn=mark_drawn,
             player_name=_pname(observer),
         )
         if header:

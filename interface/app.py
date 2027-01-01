@@ -1677,10 +1677,13 @@ class ReviewSession:
 
         actual = None
         actual_tile = None
+        actual_tsumogiri = False
         if is_current:
             t = self.steps[self.step].get("target_tile")
             if t is not None and int(t) >= 0:
                 actual, actual_tile = _fold(t), int(t)
+                actual_tsumogiri = bool(
+                    self.steps[self.step].get("target_tsumogiri"))
 
         # the hero panel is never empty: when it is not our discard it keeps
         # showing our most recent decision (clearly labelled as such)
@@ -1703,7 +1706,8 @@ class ReviewSession:
         tiers = (SC.ev_tile_tiers(self._ev_step(key)) if is_current else None)
         self.board.render(facts, self.header, reveal=reveal_step, names=names,
                           tiers=tiers,
-                          actual_tile=(actual_tile if is_current else None))
+                          actual_tile=(actual_tile if is_current else None),
+                          actual_tsumogiri=actual_tsumogiri)
         belief = dict((step_b or {}).get("belief") or {})
         belief["unseen34"] = self._unseen34()
         ev_state = "ready" if panel_ev else "pending"
